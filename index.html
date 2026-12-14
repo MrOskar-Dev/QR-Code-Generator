@@ -1,20 +1,278 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en-GB">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QR Code Generator</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR Studio | QR Code Generator</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<header><div class="bar">
+  <h1><img src="./mark.svg" alt="" width="36" height="36">QR Studio</h1>
+  <div class="modes" role="group" aria-label="Design mode">
+    <button id="classic" aria-pressed="true"><i data-icon="qr"></i>Classic</button>
+    <button id="designer" aria-pressed="false"><i data-icon="brush"></i>Designer</button>
+    <button id="art" aria-pressed="false"><i data-icon="spark"></i>AI QR</button>
+  </div>
+  <div class="tools">
+    <button id="creditButton" aria-haspopup="dialog" aria-controls="wallet">AI credits</button>
+    <button type="reset" form="editor" aria-label="Reset" title="Reset"><i data-icon="reset"></i></button>
+    <button id="help" aria-label="Help"><i data-icon="help"></i>Help</button>
+    <button id="theme" aria-label="Toggle dark mode" aria-pressed="false"><i data-icon="moon"></i></button>
+  </div>
+</div></header>
+<main>
+  <div class="workspace">
+    <div class="editColumn">
+    <form id="editor" novalidate>
+      <div id="aiStart" hidden>
+        <h2>What would you like to create?</h2>
+        <div class="aiChoices">
+          <button type="button" id="pickFrame"><i data-icon="brush"></i>Frame<small>Illustrate a space for a QR</small></button>
+          <button type="button" id="pickCode"><i data-icon="qr"></i>QR code<small>Create or import a code</small></button>
+        </div>
+        <label id="useFrameRow" class="check" hidden><input type="checkbox" id="useFrame">Place QR in my frame</label>
+        <label id="sourceRow" hidden>QR source<select id="qrSource">
+          <option value="style">Ready-made style</option>
+          <option value="art">AI or photo</option>
+          <option value="upload">Existing QR image</option>
+        </select></label>
+        <label id="signStyleRow" hidden>QR style<select id="signStyle"><option value="plain">Classic</option><option value="christmas tree and snowflakes">Christmas tree &amp; snowflakes</option><option value="snowflakes">Snowflakes</option><option value="flower">Flowers</option><option value="butterfly">Butterfly</option><option value="music">Music</option><option value="crown">Crown</option><option value="moon">Moon</option></select></label>
+        <label id="qrUploadRow" class="logo" hidden>Existing QR code
+          <span class="upload"><i data-icon="upload"></i><b id="qrFilename">Choose QR image</b><small>PNG, JPG or WebP, up to 8 MB</small>
+          <input type="file" id="qrUpload" accept="image/png,image/jpeg,image/webp"></span>
+          <small>Use a square image with its white border. This file stays on your device.</small>
+        </label>
 
-  <h1>QR Code Generator</h1>
-  <p>Create your own QR code.</p>
+      </div>
+      <div id="basics">
+      <div id="panels" role="group" aria-label="Edit QR">
+        <button type="button" data-panel="content">Content</button>
+        <button type="button" data-panel="style">Style</button>
+        <button type="button" data-panel="pattern">Pattern</button>
+        <button type="button" data-panel="frames">Frames</button>
+        <button type="button" data-panel="artwork">Artwork</button>
+      </div>
+      <div id="contentFields">
+      <label class="typePicker">Content type<select id="kind"><option value="link">URL</option><option value="text">Text</option><option value="email">Email</option><option value="wifi">Wi-Fi</option><option value="vcard">vCard</option><option value="phone">Phone</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="location">Location</option><option value="event">Event</option><option value="reviews">Reviews</option><option value="social">Social</option></select></label>
+      <div id="vcard" class="pair" hidden>
+        <label>First name<input name="first" autocomplete="given-name"></label>
+        <label>Last name<input name="last" autocomplete="family-name"></label>
+        <label>Company<input name="company" autocomplete="organization"></label>
+        <label>Mobile<input name="contactPhone" type="tel" autocomplete="tel"></label>
+        <label>Email<input name="contactEmail" type="email" autocomplete="email"></label>
+        <label>Website<input name="contactWeb" type="url" placeholder="example.com"></label>
+      </div>
+      <div id="phone" hidden><label>Phone number<input type="tel" name="phone" placeholder="+44 7700 900123"></label></div>
+      <div id="sms" class="stack" hidden>
+        <label>Mobile number<input type="tel" name="sms" placeholder="+44 7700 900123"></label>
+        <label>Message (optional)<textarea name="smsBody" rows="2"></textarea></label>
+      </div>
+      <div id="whatsapp" class="stack" hidden>
+        <label>WhatsApp number with country code<input type="tel" name="whatsapp" placeholder="+44 7700 900123"></label>
+        <label>Message (optional)<textarea name="whatsappBody" rows="2" placeholder="Hi, could I book an appointment?"></textarea></label>
+      </div>
+      <div id="location" hidden><label>Address, place or coordinates<input name="place" placeholder="Colne, Lancashire, UK"></label><small>Opens a Google Maps search.</small></div>
+      <div id="event" hidden>
+        <label>Event name<input name="eventName" placeholder="Open day"></label>
+        <div class="pair"><label>Starts<input type="datetime-local" name="start"></label><label>Ends<input type="datetime-local" name="end"></label></div>
+        <label>Venue (optional)<input name="venue"></label><small>Times use the local clock on the scanning device.</small>
+      </div>
+      <div id="reviews" hidden><label>Google review link<input name="reviewUrl" type="url" placeholder="https://g.page/r/…/review"></label><small>Copy the link from “Ask for reviews” in your Google Business Profile.</small></div>
+      <div id="social" class="stack" hidden>
+        <label>Platform<select name="network"><option>Instagram</option><option>Facebook</option><option>LinkedIn</option><option>TikTok</option><option>YouTube</option><option>X</option></select></label>
+        <label>Username or full profile URL<input name="profile" placeholder="@username" autocapitalize="none" spellcheck="false"></label>
+        <small id="socialLink"></small>
+      </div>
+      <div id="link"><label>Website URL<input name="url" type="url" placeholder="https://example.com" spellcheck="false" autocomplete="off"></label></div>
+      <div id="text" hidden><label>Text<textarea name="message" rows="3" placeholder="Enter your text"></textarea></label></div>
+      <div id="email" hidden>
+        <label>Email address<input name="address" type="email" placeholder="you@example.com"></label>
+        <label>Subject (optional)<input name="subject"></label>
+        <label>Message (optional)<textarea name="body" rows="2"></textarea></label>
+      </div>
+      <div id="wifi" hidden>
+        <label>Network name (SSID)<input name="ssid" autocomplete="off"></label>
+        <label>Security<select name="security"><option value="WPA">WPA / WPA2</option><option>WEP</option><option value="nopass">Open network</option></select></label>
+        <label id="passwordRow">Password<input type="password" name="password" autocomplete="new-password"></label>
+      </div>
+      </div>
+      <p id="error" role="alert"></p>
 
-  <input type="text" id="qrInput" placeholder="Enter text or URL">
-  <button id="generateBtn">Generate QR Code</button>
-  <p id="result"></p>
-  <canvas id="qrcanvas" width="250" height="250"></canvas>  
+      <div id="standard">
+      <div id="designOptions" hidden>
+        <details class="advanced"><summary>Corners, border &amp; label</summary>
+        <div class="pair">
+          <label>Corner markers<select name="eyes"><option>Soft</option><option>Square</option><option>Round</option></select></label>
+          <label>Frame<select name="frame"><option>Corners</option><option>None</option><option>Soft</option><option>Square</option></select></label>
+          <label>Corner colour<select name="cornerMode"><option>Match QR</option><option>Custom</option></select></label>
+          <label id="cornerInkRow" hidden>Marker ink<span class="colour"><input type="color" name="cornerInk" value="#101828"><output></output></span></label>
+          <label>Frame label<select name="caption"><option>None</option><option>SCAN ME</option><option>FOLLOW US</option><option>LEAVE A REVIEW</option><option>Custom</option></select></label>
+          <label id="captionRow" hidden>Custom label<input name="customCaption" placeholder="SCAN ME" maxlength="26"></label>
+          <details class="wide" id="individual"><summary>Style each corner separately</summary><div id="eyeRows"></div></details>
+        </div></details>
+        <div class="pair">
+          <label>Fill<select name="gradient"><option>Diagonal</option><option>Radial</option><option>Solid</option></select></label>
+          <label id="accentRow">Gradient end<span class="colour"><input type="color" name="accent" value="#6941da"><output></output></span></label>
+        </div>
+      </div>
+      <div class="pair">
+        <label>Foreground<span class="colour"><input type="color" name="ink" value="#101828"><output></output></span></label>
+        <label>Background<span class="colour"><input type="color" name="paper" value="#ffffff"><output></output></span></label>
+      </div>
+      <p id="colourHint" role="status"></p>
+      <div id="logoArea"><label class="logo">Logo <span>(optional)</span>
+        <span class="upload"><i data-icon="upload"></i><b>Upload logo</b><small>PNG, JPG or WebP, up to 2 MB</small>
+          <input type="file" id="file" accept="image/png,image/jpeg,image/webp">
+        </span>
+      </label>
+      <button type="button" id="remove" hidden>Remove logo</button>
+      <div id="palette" hidden><div class="heading"><strong>Logo colours</strong><button type="button" id="applyPalette">Apply palette</button></div><div id="swatches"></div><small>Choose a colour for the foreground or apply a high-contrast combination.</small></div>
+      <p id="fileError" role="alert"></p>
+      </div>
+      </div>
+      <div id="gallery"><h2>Quick styles</h2><div id="presets"></div></div>
+      </div>
+      <div id="decorations" hidden>
+      <fieldset id="pack"><legend>Illustrated frame</legend>
+          <div class="frameMenu">
+            <label>Theme<select id="frameTheme"></select></label>
+            <button type="button" id="describe">Describe</button>
+            <button type="button" id="noWrap">No frame</button>
+          </div>
+          <div id="wrappers" role="group" aria-label="Illustrated frames"></div>
+          <small id="wrapHint" hidden>Transparent background. Print large enough to scan the code inside.</small>
+        </fieldset>
+      <div id="patternPanel" hidden>
+        <strong class="insideTitle">Inside the QR</strong>
+        <div id="motifs" role="group" aria-label="Picture made of QR modules">
+          <button type="button" data-motif="None"><i data-icon="qr"></i>Plain</button>
+          <button type="button" data-motif="Heart"><i data-icon="heart"></i>Heart</button>
+          <button type="button" data-motif="Paw"><i data-icon="paw"></i>Paw</button>
+          <button type="button" data-motif="Star"><i data-icon="star"></i>Star</button>
+        </div>
+        <small id="motifHint" hidden>The dots form the picture. Choose Plain to use a logo or change the dot shape.</small>
+        <div id="shapes" role="group" aria-label="Module shape"></div>
+      </div>
+      </div>
+      <div id="creative" hidden>
+        <div class="heading"><h2 id="artTitle">Artwork</h2><button type="button" id="inspire">Try an idea</button></div>
+        <button type="button" id="santa"><img alt="" src="./santa.png"><span>Use Santa frame<small>Transparent PNG · Free preset</small></span></button>
+        <label>Design method<select id="method"><option value="clear">Clear photo</option><option value="corner">Photo + corner QR</option><option value="shape">Shape the QR dots</option><option value="photo">Blend with a photo</option></select></label>
+        <label><span id="promptTitle">Describe your design</span><textarea id="prompt" maxlength="1600" rows="2" placeholder="A red fox in Japanese ink style"></textarea></label>
+        <div id="quickPrompts" role="group" aria-label="Add or remove prompt instructions">
+          <button type="button" data-prompt="Remove the background.">Remove background</button>
+          <button type="button" data-prompt="Turn the subject into a solid silhouette.">Silhouette</button>
+          <button type="button" data-prompt="Draw the subject with clean, bold outlines.">Line art</button>
+        </div>
+        <small id="promptLimit" role="status" hidden>Shorten your description to add this instruction.</small>
+        <label class="logo"><span id="photoTitle">Reference image</span> <span>(optional)</span>
+          <span class="upload"><i data-icon="upload"></i><b id="photoName">Choose a photo</b><small>PNG, JPG or WebP, up to 8 MB</small>
+            <input type="file" id="photo" accept="image/png,image/jpeg,image/webp">
+          </span>
+        </label>
+        <button type="button" id="clearPhoto" hidden>Remove photo</button>
+        <p id="availability"></p>
+        <div class="actions">
+          <button type="button" id="generate" disabled><i data-icon="spark"></i>Generate with AI</button>
+          <button type="button" id="usePhoto" hidden>Use photo locally</button>
+        </div>
+      </div>
+      <p id="artError" role="alert" hidden></p>
+    </form>
 
-  <script src="script.js"></script>
-</body>
-</html>
+    </div>
+    <section id="result" tabindex="-1">
+      <div class="heading"><h2>Preview</h2><span id="status" aria-live="polite">Sample</span><button id="zoom" title="Expand preview" aria-label="Expand preview"><i data-icon="expand"></i></button></div>
+      <div class="stage"><svg id="waves" aria-hidden="true" viewBox="0 0 520 330" preserveAspectRatio="none"></svg><img id="preview" alt="Sample QR code"><span id="empty" hidden>Check your settings</span></div>
+      <button type="button" id="addCode" hidden>Add QR code</button>
+      <small id="frameHelp" hidden>Your frame stays here while you design the QR.</small>
+      <details id="adjust"><summary>Adjust QR</summary>
+      <div id="placement" hidden>
+        <div id="cropOptions" hidden>
+          <label>Photo framing<select id="fit" form="editor"><option value="fill">Fill square</option><option value="fit">Fit entire photo</option></select></label>
+          <label id="cornerRow" hidden>QR position<select id="corner" form="editor"><option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option><option value="top-right">Top right</option><option value="top-left">Top left</option></select></label>
+        </div>
+        <div class="heading"><small id="dragTip">Drag the image or use the arrow keys.</small><button id="centre">Centre</button></div>
+        <label id="scaleRow">Scale<input type="range" min="45" max="130" value="100" id="scale"><output id="percent" for="scale">100%</output></label>
+      </div>
+      <div id="layouts" hidden>
+        <label>Pattern<select id="mask" name="mask" form="editor"><option value="auto">Automatic</option></select></label>
+        <button type="button" id="shuffle">Next pattern</button>
+        <small>Same content, different layout. Test with a phone before printing.</small>
+      </div>
+      <div id="variations" hidden>
+        <div role="group" aria-label="Artwork style">
+          <button data-style="colour" aria-pressed="true">Colour</button>
+          <button data-style="bold" aria-pressed="false">Bold</button>
+          <button data-style="mono" aria-pressed="false">Mono</button>
+        </div>
+        <div id="photoTuning" hidden>
+          <label for="visibility">Dot size <output id="visibilityValue" for="visibility">50%</output></label>
+          <input id="visibility" type="range" min="44" max="90" value="50" form="editor">
+          <small>Finer dots</small><small>Larger dots</small>
+        </div>
+        <fieldset id="tuning">
+          <label>Detail<select id="detail" form="editor"><option value="6">Simple</option><option value="11" selected>Balanced</option><option value="16">Fine</option></select></label>
+          <label>Ink density<input id="balance" type="range" min="-100" max="100" value="0" form="editor"></label>
+          <label><input type="checkbox" id="invert" form="editor">Invert artwork</label>
+        </fieldset>
+        <small id="scanStatus">Test with a phone before printing.</small>
+      </div>
+      </details>
+      <div class="saveRow">
+      <div class="exports">
+        <label>Format<select id="format" form="editor"><option>PNG</option><option>SVG</option></select></label>
+      </div>
+      <button id="download" disabled><i data-icon="download"></i>Download<span>QR code</span></button>
+      </div>
+      <small id="hint">Enter your content to enable download.</small>
+      <p id="exportError" role="alert"></p>
+    </section>
+  </div>
+
+  <footer><i data-icon="lock"></i>Your QR content stays on this device.</footer>
+</main>
+<dialog id="viewer" aria-labelledby="viewerTitle">
+  <div class="heading"><h2 id="viewerTitle">Scan preview</h2><button aria-label="Close preview"><i data-icon="close"></i></button></div>
+  <img id="largeQR" alt="Enlarged QR code">
+  <p id="scanNote"></p>
+</dialog>
+<dialog id="briefDialog" aria-labelledby="briefTitle">
+  <div class="heading"><h2 id="briefTitle">Describe a design</h2><button aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>Match a frame, QR colour and pattern from our library. Try English or Polish. Works offline.</p>
+  <textarea id="brief" aria-label="Design description" rows="3" maxlength="500" placeholder="Dog in sunglasses on a beach, blue QR with a paw" autofocus></textarea>
+  <button id="exampleBrief">Try the beach dog</button>
+  <p id="matches" role="status"></p>
+  <button id="applyBrief" disabled>Apply design</button>
+</dialog>
+<dialog id="wallet" aria-labelledby="balance">
+  <div class="heading"><h2 id="balance">AI credits</h2><button aria-label="Close credits"><i data-icon="close"></i></button></div>
+  <p id="testNotice" hidden>Test mode · No real charges. Test credits return a sample image.</p>
+  <p id="accountEmail"></p>
+  <div class="creditPack"><strong>20 AI credits</strong><strong>£1.99</strong></div>
+  <small>One payment. No subscription or expiry. One credit per image. Failed generations cost zero credits.</small>
+  <div id="loginOptions" hidden>
+    <button id="googleLogin">Continue with Google</button>
+    <label>Email<input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+    <button id="sendOtp">Email me a sign-in code</button>
+    <div id="verifyRow" hidden>
+      <input id="otp" aria-label="Sign-in code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from email">
+      <button id="verifyOtp">Verify code</button>
+    </div>
+  </div>
+  <button id="purchase" disabled>Buy 20 credits · £1.99</button>
+  <p id="walletNote" role="status">Checking credit availability…</p>
+  <button id="logout" hidden>Sign out</button>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="heading"><h2 id="guideTitle">Using QR Studio</h2><button aria-label="Close help"><i data-icon="close"></i></button></div>
+  <p>Choose a content type and fill in the fields. Use Style for colours and Designer for patterns and frames. The sample switches to your code automatically.</p>
+  <p><b>Classic</b> lets you choose colours and add a logo. Use <b>Designer</b> for patterns, shapes and gradients. Pick Plain to customise individual dots.</p>
+  <p><b>AI QR</b> lets you start with a frame or a QR code. Choose Frame, then Add QR code to combine them. Turn off Place QR in my frame to edit the code alone. Save the frame as a PNG to reuse it after closing the page.</p>
+  <p>Online AI generation costs one credit per image. The local launcher uses your own API key. Each generation sends the current prompt and optional reference photo to OpenAI and may incur charges. Existing QR images stay on your device.</p>
+  <p>Expand the preview to test with a phone before printing. Anyone who scans a Wi-Fi code can read its password.</p>
+</dialog>
+<script type="module" src="./script.js"></script>
+</body></html>

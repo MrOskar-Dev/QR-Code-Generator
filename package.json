@@ -1,0 +1,33 @@
+{
+  "name": "qr-code-generator",
+  "version": "1.0.0",
+  "description": "Local QR code generator with PNG and SVG export",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build && node offline.js",
+    "preview": "vite preview",
+    "studio": "node --env-file-if-exists=.env studio.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MrOskar-Dev/QR-Code-Generator.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/MrOskar-Dev/QR-Code-Generator/issues"
+  },
+  "homepage": "https://github.com/MrOskar-Dev/QR-Code-Generator#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "qrcode": "^1.5.4",
+    "stripe": "^23.3.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "vite": "^8.3.4"
+  }
+}

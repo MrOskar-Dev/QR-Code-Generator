@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vite/
+.netlify/
+.env*
+*.log
+.DS_Store
+QR-Studio.html
