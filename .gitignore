@@ -6,3 +6,9 @@ dist/
 *.log
 .DS_Store
 QR-Studio.html
+
+QR-test.bundle
+Publish-QR-Test.cmd
+Retry-QR-Test.cmd
+QR-Studio.ico
+QR-Studio.lnk

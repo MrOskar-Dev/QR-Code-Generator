@@ -100,6 +100,10 @@ small,.logo>span:first-child,#availability,footer,dialog p{font-weight:400;color
 #presets img{width:70px;background:var(--tint);border-radius:10px;padding:6px}
 footer{justify-content:center;padding:25px 0}
 footer svg{width:15px}
+footer{flex-wrap:wrap;gap:4px 12px}
+footer>span{display:flex;gap:6px;align-items:center}
+#installApp{color:var(--accent);font-size:13px;font-weight:600;min-height:36px}
+#offlineStatus{flex-basis:100%;justify-content:center;text-align:center}
 #motifs{margin-bottom:9px}
 #motifHint,#variations small{display:block}
 #shapes{grid-template-columns:repeat(6,1fr);gap:6px}

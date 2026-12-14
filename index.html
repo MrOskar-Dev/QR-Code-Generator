@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QR Studio | QR Code Generator</title>
+  <meta name="theme-color" content="#3059ed">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/qr-180.png">
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -240,7 +243,10 @@
     </section>
   </div>
 
-  <footer><i data-icon="lock"></i><span id="privacyNote">Your QR content stays on this device.</span></footer>
+  <footer><span><i data-icon="lock"></i><span id="privacyNote">Your QR content stays on this device.</span></span>
+    <button type="button" id="installApp" hidden>Install app</button>
+    <span id="offlineStatus" role="status" hidden>Offline · Classic and Designer available. AI requires internet.</span>
+  </footer>
 </main>
 <dialog id="saveDialog" aria-labelledby="saveTitle">
   <div class="heading"><h2 id="saveTitle">Save your design</h2><button type="button" aria-label="Close download"><i data-icon="close"></i></button></div>
@@ -288,6 +294,7 @@
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="heading"><h2 id="guideTitle">Using QR Studio</h2><button aria-label="Close help"><i data-icon="close"></i></button></div>
+  <p id="installHelp" hidden></p>
   <p>Choose a content type and fill in the fields. Use Style for colours and Designer for patterns and frames. The sample switches to your code automatically.</p>
   <p><b>Classic</b> lets you choose colours and add a logo. Use <b>Designer</b> for patterns, shapes and gradients. Pick Plain to customise individual dots.</p>
   <p><b>AI QR</b> lets you start with a frame or a QR code. Choose Frame, then Add QR code to combine them. Turn off Place QR in my frame to edit the code alone. Save the frame as a PNG to reuse it after closing the page.</p>

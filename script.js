@@ -1,4 +1,5 @@
 import {bindExport} from './export.js'
+import {setupApp} from './install.js'
 import {configureWallet,openWallet,hasCredits,refreshWallet,token} from './wallet.js'
 import { payload, makeSVG, colourWarning } from './qr.js'
 import { encodeArt, composeArt, locateSign, fitToSign } from './art.js'
@@ -40,6 +41,7 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon))
 const byId = id => document.getElementById(id)
+if (document.querySelector('link[rel="manifest"]')) setupApp()
 const form = byId('editor')
 const cornerNames = ['Top left','Top right','Bottom left']
 byId('eyeRows').innerHTML = cornerNames.map((name,i)=>`
