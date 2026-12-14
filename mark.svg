@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#3059ed"/><path fill="none" stroke="white" stroke-width="3.5" stroke-linejoin="round" d="M9 9h8v8H9zM23 9h8v8h-8zM9 23h8v8H9zM23 21v5h5M31 21v4M23 29v4M30 28v5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <style>@media (prefers-color-scheme:dark){svg{background:white}}</style>
+  <path fill="#200534" d="M44 23H38V6H6V38H38V31H44V44H0V0H44Z
+    M53 23V0H96V44H53V31H59V38H90V6H59V23Z
+    M19 53V59H6V90H38V59H27V53H44V96H0V53Z
+    M14 14H30V30H14Z M66 14H82V30H66Z M14 66H30V82H14Z"/>
+  <path fill="#8500FA" fill-rule="evenodd" d="M54 54H94V87L100 93L93 100L87 94H54Z M64 64V84H84V64Z"/>
+</svg>

@@ -233,7 +233,7 @@ export function bindExport(link, size) {
       if (task !== job) return
       label.textContent = 'Download'
       link.removeAttribute('aria-busy')
-      el('exportError').textContent = 'File creation failed. Try opening QR Studio in Safari or Chrome.'
+      el('exportError').textContent = 'File creation failed. Try opening MakeItQR in Safari or Chrome.'
     } finally {
       running = false
       if (job?.waiting && job !== task) prepare(job)

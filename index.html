@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>QR Studio | QR Code Generator</title>
-  <meta name="theme-color" content="#3059ed">
+  <title>MakeItQR | Free QR Code Generator</title>
+  <meta name="description" content="Create a QR code for a link, Wi-Fi or contact. Add colours, a logo or an illustrated frame and download a PNG or SVG for free.">
+  <meta name="theme-color" content="#7700df">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/qr-180.png">
   <link rel="icon" href="./mark.svg">
@@ -12,7 +13,7 @@
 </head>
 <body>
 <header><div class="bar">
-  <h1><img src="./mark.svg" alt="" width="36" height="36">QR Studio</h1>
+  <h1 aria-label="MakeItQR"><img src="./mark.svg" alt="" width="36" height="36"><span>MakeIt<b>QR</b></span></h1>
   <div class="modes" role="group" aria-label="Design mode">
     <button id="classic" aria-pressed="true"><i data-icon="qr"></i>Classic</button>
     <button id="designer" aria-pressed="false"><i data-icon="brush"></i>Designer</button>
@@ -258,7 +259,7 @@
   <a id="chromeFile" hidden>Download in Chrome</a>
   <button type="button" id="copyLink" hidden>Copy download link</button>
   <input readonly id="manualLink" hidden aria-label="Temporary download link">
-  <small id="browserHelp">If downloads are blocked, open this page in Safari or Chrome. A link to QR Studio does not include your design.</small>
+  <small id="browserHelp">If downloads are blocked, open this page in Safari or Chrome. A link to MakeItQR does not include your design.</small>
 </dialog>
 <dialog id="viewer" aria-labelledby="viewerTitle">
   <div class="heading"><h2 id="viewerTitle">Scan preview</h2><button aria-label="Close preview"><i data-icon="close"></i></button></div>
@@ -293,7 +294,7 @@
   <button id="logout" hidden>Sign out</button>
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
-  <div class="heading"><h2 id="guideTitle">Using QR Studio</h2><button aria-label="Close help"><i data-icon="close"></i></button></div>
+  <div class="heading"><h2 id="guideTitle">Using MakeItQR</h2><button aria-label="Close help"><i data-icon="close"></i></button></div>
   <p id="installHelp" hidden></p>
   <p>Choose a content type and fill in the fields. Use Style for colours and Designer for patterns and frames. The sample switches to your code automatically.</p>
   <p><b>Classic</b> lets you choose colours and add a logo. Use <b>Designer</b> for patterns, shapes and gradients. Pick Plain to customise individual dots.</p>

@@ -11,7 +11,7 @@ const html = read('index.html')
 if (/ (src|href)="\//.test(html)) throw Error('Unexpected external asset')
 writeFileSync('QR-Studio.html', html)
 
-const files = ['/index.html','/manifest.webmanifest','/qr-180.png','/qr-192.png','/qr-512.png',
+const files = ['/index.html','/manifest.webmanifest','/qr-180.png','/qr-192.png','/qr-512.png','/qr-mask.png',
   ...readdirSync('dist/assets').map(name=>'/assets/'+name)]
 const worker = readFileSync('worker.js','utf8')
 const hash = createHash('sha256').update(worker)

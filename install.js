@@ -11,9 +11,9 @@ export function setupApp() {
     const app = installed || standalone.matches
     button.hidden = app || embedded || (!prompt && !ios)
     help.hidden = app
-    help.textContent = embedded ? 'Open QR Studio in your regular browser to install it.' :
+    help.textContent = embedded ? 'Open MakeItQR in your regular browser to install it.' :
       ios ? 'In Safari, tap Share, choose Add to Home Screen, then tap Add.' :
-      'Choose Install app in Chrome or Edge to open QR Studio in its own window.'
+      'Choose Install app in Chrome or Edge to open MakeItQR in its own window.'
     status.hidden = navigator.onLine
   }
   window.addEventListener('beforeinstallprompt',event=>{
