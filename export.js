@@ -68,8 +68,8 @@ export function bindExport(link, size) {
   const copy = el('copyPNG')
   if (online) {
     el('appBrowser').hidden = false
-    el('appAdvice').textContent = 'Download uploads your finished file for a 5-minute link. Anyone with the link can save it. For private codes, use Save options instead.'
-    el('privacyNote').textContent = 'Only tap Download if you want a temporary online copy.'
+    el('appAdvice').textContent = 'Download uploads the file for 5 minutes. For private codes, use Save options.'
+    el('privacyNote').textContent = 'Anyone with the temporary link can download the file.'
     el('browserHelp').textContent = 'To keep your file local, press and hold the image or use the options above.'
   } else if (embedded) {
     el('appBrowser').hidden = false
@@ -129,7 +129,12 @@ export function bindExport(link, size) {
         task.refreshAt = start+270000
       }
       if (task!==job) return
-      options(true)
+      // Let the browser handle the attachment. Keep recovery behind a separate tap.
+      save.href = task.remote
+      save.download = task.name
+      link.href = task.remote
+      el('otherSave').textContent = 'Download help'
+      if (task.sentWidth<task.width) el('exportError').textContent = 'Large image resized to '+task.sentWidth+' px.'
       save.click()
     } catch (error) {
       if (task!==job) return
@@ -168,7 +173,7 @@ export function bindExport(link, size) {
       'If nothing downloads, tap the button below or copy the link into your browser.'
     if (!dialog.open) dialog.showModal()
   }
-  el('otherSave').onclick = ()=>options()
+  el('otherSave').onclick = ()=>options(!!job?.remote && Date.now()<job.refreshAt)
   async function share() {
     if (!job?.files) return
     try { await navigator.share({files:job.files}) }
@@ -183,6 +188,7 @@ export function bindExport(link, size) {
   link.onclick = e=>{
     if (!job?.url) { e.preventDefault(); return }
     if (embedded) {
+      if (online && job.remote && Date.now()<job.refreshAt) return
       e.preventDefault()
       if (online) downloadOnline(job)
       else if (job.files) share()
@@ -237,6 +243,7 @@ export function bindExport(link, size) {
     if (job && job.design === design && job.format === format && job.prefix === prefix) return
     clearTimeout(timer)
     job?.controller?.abort()
+    el('otherSave').textContent = 'Save options'
     el('manualLink').value = ''
     el('chromeFile').removeAttribute('href')
     if (dialog.open) dialog.close()
