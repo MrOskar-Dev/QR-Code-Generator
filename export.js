@@ -36,6 +36,16 @@ export async function renderPNG(design, width) {
   }
 }
 
+export function appBrowser(ua, origin) {
+  if (!/FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/i.test(ua)) return null
+  const android = /Android/i.test(ua)
+  const browser = android ? 'Chrome' : 'your browser'
+  // Never pass QR content, authentication fragments or tracking parameters to another app.
+  const chrome = android && /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(origin)
+    ? 'intent://'+origin.slice(8)+'/#Intent;scheme=https;package=com.android.chrome;end' : ''
+  return {chrome, advice:'Downloads may be blocked here. Before editing, tap ⋯ and open in '+browser+'.'}
+}
+
 // Keep one finished file per revision. Both saving and sharing run directly
 // from the user's tap, without waiting for a canvas encode in the tap handler.
 export function bindExport(link, size) {
@@ -43,6 +53,28 @@ export function bindExport(link, size) {
   const tools = el('fileTools'), dialog = el('saveDialog'), note = el('saveNote')
   const preview = el('savePreview'), save = el('saveFile'), label = el('downloadLabel')
   const shareButtons = [el('sendDesign'),el('shareFile')]
+  const embedded = appBrowser(navigator.userAgent,globalThis.location?.origin)
+  const copy = el('copyPNG')
+  if (embedded) {
+    el('appBrowser').hidden = false
+    el('appAdvice').textContent = embedded.advice
+    if (embedded.chrome) {
+      el('openChrome').href = embedded.chrome
+      el('openChrome').hidden = false
+    }
+    el('browserHelp').textContent = 'If saving is unavailable, tap ⋯ and open in your browser. You’ll need to recreate the design there.'
+    el('otherSave').hidden = true
+  }
+  copy.onclick = async()=>{
+    const task = job
+    if (!task?.blob) return
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png':task.blob})])
+      if (job === task) note.textContent = 'Image copied. Paste it into a chat or another app.'
+    } catch {
+      if (job === task) note.textContent = 'Copy unavailable. Press and hold the image to see save options.'
+    }
+  }
   let job, timer, running = false
   function options() {
     if (!job?.url) return
@@ -50,26 +82,33 @@ export function bindExport(link, size) {
     preview.hidden = false
     save.href = job.url
     save.download = job.name
-    save.hidden = false
+    save.hidden = !!embedded && !!job.width
+    copy.hidden = !job.width || !navigator.clipboard?.write || typeof ClipboardItem !== 'function'
     save.textContent = 'Download '+job.format.toUpperCase()
     note.textContent = job.width ? job.width+' × '+job.width+' px · Press and hold the image to save it.' : 'SVG · Scalable vector file'
     if (!dialog.open) dialog.showModal()
   }
   el('otherSave').onclick = options
-  for (const btn of shareButtons) btn.onclick = async()=>{
+  async function share() {
     if (!job?.files) return
     try { await navigator.share({files:job.files}) }
     catch (error) {
       if (error.name !== 'AbortError') {
         options()
-        note.textContent = 'Sharing unavailable. Try Download or press and hold the image.'
+        note.textContent = 'Sharing unavailable. Press and hold the image to see save options.'
       }
     }
   }
+  for (const btn of shareButtons) btn.onclick = share
   link.onclick = e=>{
     if (!job?.url) { e.preventDefault(); return }
+    if (embedded) {
+      e.preventDefault()
+      if (job.files) share()
+      else options()
+      return
+    }
     job.clicked = true
-    if (/FBAN|FBAV|Instagram|Messenger|; wv\)/i.test(navigator.userAgent)) options()
   }
   async function prepare(task) {
     if (task !== job) return
@@ -79,13 +118,14 @@ export function bindExport(link, size) {
       const {blob,width} = await prepareExport(task.design,task.format,size,renderPNG)
       if (task !== job) return
       task.width = width
+      task.blob = blob
       task.url = URL.createObjectURL(blob)
       link.href = task.url
       link.download = task.name
       label.textContent = 'Download'
       link.removeAttribute('aria-disabled')
       link.removeAttribute('aria-busy')
-      tools.hidden = false
+      tools.hidden = !!embedded
       if (width && width < size) el('exportError').textContent = 'Device limit: PNG ready at '+width+' px.'
       if (navigator.share && navigator.canShare && typeof File === 'function') {
         try {
@@ -93,8 +133,14 @@ export function bindExport(link, size) {
           if (navigator.canShare({files})) {
             task.files = files
             for (const btn of shareButtons) btn.hidden = false
+            if (embedded) tools.hidden = el('otherSave').hidden = false
           }
         } catch { /* Direct download remains available. */ }
+      }
+      if (embedded) {
+        label.textContent = task.files ? 'Share' : 'Save options'
+        el('sendDesign').hidden = true
+        el('otherSave').hidden = !task.files
       }
     } catch {
       if (task !== job) return

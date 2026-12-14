@@ -22,6 +22,10 @@
     <button id="theme" aria-label="Toggle dark mode" aria-pressed="false"><i data-icon="moon"></i></button>
   </div>
 </div></header>
+<aside id="appBrowser" hidden>
+  <span id="appAdvice"></span>
+  <a id="openChrome" hidden>Open in Chrome</a>
+</aside>
 <main>
   <div class="workspace">
     <div class="editColumn">
@@ -242,6 +246,7 @@
   <div class="heading"><h2 id="saveTitle">Save your design</h2><button type="button" aria-label="Close download"><i data-icon="close"></i></button></div>
   <img id="savePreview" hidden alt="Your finished design">
   <p id="saveNote" role="status"></p>
+  <button type="button" id="copyPNG" hidden>Copy image</button>
   <button type="button" id="shareFile" hidden>Save or share</button>
   <a id="saveFile" hidden>Download file</a>
   <small id="browserHelp">If downloads are blocked, open this page in Safari or Chrome. A link to QR Studio does not include your design.</small>

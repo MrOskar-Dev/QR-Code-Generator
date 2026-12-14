@@ -595,7 +595,10 @@ main{padding-top:24px}
 #saveDialog{width:min(92%,420px);max-height:92dvh;padding:18px}
 #savePreview{display:block;width:min(100%,40dvh);aspect-ratio:1;margin:14px auto 0;background:white;border-radius:10px;-webkit-touch-callout:default;user-select:auto}
 #saveNote{font-size:14px;text-align:center}
-#saveDialog :is(#saveFile,#shareFile){display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:12px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:600}
+#appBrowser{display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 12px;background:var(--tint);font-size:13px}
+#openChrome,#copyPNG{background:var(--primary);color:white;border-radius:9px;text-decoration:none;font-weight:600}
+#openChrome{flex:none;padding:11px 10px}
+#saveDialog :is(#saveFile,#shareFile,#copyPNG){display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:12px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:600}
 #saveFile,#saveDialog #shareFile{color:white;background:var(--primary)}
 #saveDialog #shareFile:not([hidden])+#saveFile{background:var(--tint);color:var(--accent)}
 #download{display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;font-weight:600}

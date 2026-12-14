@@ -1,6 +1,16 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {bindExport,prepareExport} from './export.js'
+import {appBrowser,bindExport,prepareExport} from './export.js'
+
+test('Chrome keeps native downloads and Messenger offers a clean browser link',()=>{
+  const origin = 'https://qr-studio-test.netlify.app'
+  assert.equal(appBrowser('Android Chrome/155 Mobile Safari/537.36',origin),null)
+  for (const ua of ['Android [FBAN/Orca-Android]', 'Android; wv)', 'Android FB_IAB/MESSENGER']) {
+    assert.equal(appBrowser(ua,origin).chrome,'intent://qr-studio-test.netlify.app/#Intent;scheme=https;package=com.android.chrome;end')
+  }
+  assert.equal(appBrowser('iPhone Messenger',origin).chrome,'')
+  assert.equal(appBrowser('Android Messenger',origin+'/?data=private').chrome,'')
+})
 
 test('only the latest QR can be downloaded and shared',async t=>{
   const elements = {}
@@ -32,6 +42,32 @@ test('only the latest QR can be downloaded and shared',async t=>{
   assert.equal(await shared[0].text(),'second')
   update(null)
   assert.equal(link.href,undefined)
+})
+
+test('Messenger without file sharing offers a PNG preview without following a blob link',async t=>{
+  const elements = {}
+  const getElementById = id => elements[id] ??= {
+    setAttribute(k,v){this[k]=v}, removeAttribute(k){delete this[k]}, showModal(){this.open=true}, close(){this.open=false}
+  }
+  const original = Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  globalThis.document = {getElementById}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:'Android Messenger'}})
+  t.after(()=>{
+    delete globalThis.document
+    if (original) Object.defineProperty(globalThis,'navigator',original)
+    else delete globalThis.navigator
+  })
+  const link = getElementById('download')
+  const update = bindExport(link,4096)
+  update(()=>({toBlob:cb=>cb(new Blob(['PNG'],{type:'image/png'}))}),'png','code')
+  await new Promise(resolve=>setTimeout(resolve,450))
+  let blocked = false
+  link.onclick({preventDefault(){blocked=true}})
+  assert.equal(blocked,true)
+  assert.equal(elements.savePreview.src,link.href)
+  assert.equal(elements.saveFile.hidden,true)
+  assert.equal(elements.saveDialog.open,true)
+  update(null)
 })
 
 test('SVG download keeps the original vector data without rasterisation',async()=>{
