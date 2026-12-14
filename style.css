@@ -91,7 +91,7 @@ small,.logo>span:first-child,#availability,footer,dialog p{font-weight:400;color
 #format{height:48px}
 #download,#generate{height:48px;border-radius:11px;font-size:15px;background:var(--primary);color:white;width:100%}
 #download:hover:enabled,#generate:hover:enabled{background:#2048d4;color:white}
-#download:disabled{opacity:1;background:#4561b9}
+#download:disabled{opacity:.65;background:#536586;cursor:not-allowed}
 #hint{display:block;text-align:center;margin-top:9px}
 #gallery{margin-top:26px}
 #presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:14px}
@@ -591,3 +591,10 @@ main{padding-top:24px}
   .bar:has(#creditButton:not([hidden])) h1{font-size:16px;gap:4px}
   .bar:has(#creditButton:not([hidden])) h1 img{display:none}
 }
+
+#saveDialog{width:min(92%,420px);max-height:92dvh;padding:18px}
+#savePreview{display:block;width:min(100%,40dvh);aspect-ratio:1;margin:14px auto 0;background:white;border-radius:10px;-webkit-touch-callout:default;user-select:auto}
+#saveNote{font-size:14px;text-align:center}
+#saveDialog :is(#saveFile,#shareFile){display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:12px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:600}
+#saveFile,#saveDialog #shareFile{color:white;background:var(--primary)}
+#saveDialog #shareFile:not([hidden])+#saveFile{background:var(--tint);color:var(--accent)}

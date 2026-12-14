@@ -1,3 +1,4 @@
+import {prepareExport, renderPNG} from './export.js'
 import {configureWallet,openWallet,hasCredits,refreshWallet,token} from './wallet.js'
 import { payload, makeSVG, colourWarning } from './qr.js'
 import { encodeArt, composeArt, locateSign, fitToSign } from './art.js'
@@ -87,6 +88,7 @@ for (const button of panelButtons) button.onclick = () => showPanel(button.datas
 let kind = 'link'
 let logo = ''
 const exportSize = 4096
+let exporting = false
 let current = ''
 let loading = false
 let revision = 0
@@ -401,7 +403,7 @@ function update() {
   byId('hint').hidden = !!current || preview.hidden
   byId('adjust').hidden = !movable && !designer && byId('variations').hidden
   byId('adjust').querySelector('summary').textContent = designer ? (movable ? 'Position & pattern' : 'Pattern settings') : artistic ? 'Adjust QR' : 'Logo position'
-  download.disabled = !current || (artistic && busy)
+  download.disabled = exporting || !current || (artistic && busy)
   status.classList.toggle('live', Boolean(current))
   if (artistic && busy) status.textContent = 'Working…'
 }
@@ -534,36 +536,80 @@ file.onchange = async () => {
   update()
 }
 
+const saveDialog = byId('saveDialog')
+const saveNote = byId('saveNote')
+const saveFile = byId('saveFile')
+const shareFile = byId('shareFile')
+const savePreview = byId('savePreview')
+function clearExport() {
+  const url = saveFile.getAttribute('href')
+  if (url) setTimeout(()=>URL.revokeObjectURL(url),60000)
+  saveFile.removeAttribute('href')
+  savePreview.removeAttribute('src')
+  shareFile.onclick = null
+  saveFile.hidden = shareFile.hidden = savePreview.hidden = true
+}
+saveDialog.addEventListener('close',clearExport)
+
 download.onclick = async () => {
   const design = current
-  if (!design) return
+  if (!design || exporting) return
   const format = byId('format').value.toLowerCase()
+  const name = (artistic ? target==='frame' ? 'frame.' : showingSign() ? 'framed-qr.' : 'qr-art.' : 'qrcode.') + format
+  const mobile = matchMedia('(pointer:coarse), (max-width:800px)').matches || navigator.maxTouchPoints > 1
+  exporting = download.disabled = true
   byId('exportError').textContent = ''
+  if (mobile) {
+    clearExport()
+    saveNote.textContent = 'Preparing your file…'
+    saveDialog.showModal()
+  }
   try {
-    let blob
-    if (format === 'png') {
-      let canvas
-      if (artistic) {
-        canvas = design(exportSize)
-      } else {
-        const image = new Image()
-        image.src = preview.src
-        await image.decode()
-        canvas = document.createElement('canvas')
-        canvas.width = canvas.height = exportSize
-        canvas.getContext('2d').drawImage(image, 0, 0, exportSize, exportSize)
+    const {blob,width} = await prepareExport(design,format,exportSize,renderPNG)
+    if (mobile && !saveDialog.open) return
+    if (design !== current) {
+      if (mobile) saveNote.textContent = 'Design changed. Close and download again.'
+      return
+    }
+    const url = URL.createObjectURL(blob)
+    if (!mobile) {
+      const link = document.createElement('a')
+      link.download = name
+      link.href = url
+      document.body.append(link)
+      link.click()
+      link.remove()
+      setTimeout(()=>URL.revokeObjectURL(url),60000)
+      if (width && width < exportSize) byId('exportError').textContent = 'Saved at '+width+' px due to device limits.'
+      return
+    }
+    saveFile.href = url
+    saveFile.download = name
+    saveFile.textContent = 'Download '+format.toUpperCase()
+    saveFile.hidden = false
+    savePreview.src = url
+    savePreview.hidden = false
+    saveNote.textContent = width ? width+' × '+width+' px · You can also press and hold the image to save it.' : 'SVG · Scalable vector file'
+    if (navigator.share && navigator.canShare && typeof File === 'function') {
+      const files = [new File([blob],name,{type:blob.type})]
+      if (!navigator.canShare({files})) return
+      shareFile.hidden = false
+      shareFile.onclick = async () => {
+        try { await navigator.share({files}) }
+        catch (error) {
+          if (error.name !== 'AbortError') saveNote.textContent = 'Sharing unavailable. Use the download link below.'
+        }
       }
-      blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
-      if (!blob) throw Error('PNG export failed')
-    } else blob = new Blob([design], {type:'image/svg+xml'})
-    if (design !== current) return
-    const link = document.createElement('a')
-    link.download = (artistic ? target==='frame' ? 'frame.' : showingSign() ? 'framed-qr.' : 'qr-art.' : 'qrcode.') + format
-    link.href = URL.createObjectURL(blob)
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    }
   } catch {
-    byId('exportError').textContent = 'Download failed. Please try again.'
+    if (!mobile || saveFile.hidden) {
+      const message = 'Could not prepare the file. Close other tabs and try again.'
+      if (mobile) saveNote.textContent = message
+      else byId('exportError').textContent = message
+    }
+  } finally {
+    exporting = false
+    download.disabled = !current || (artistic && busy)
   }
 }
 arrangeEditor()

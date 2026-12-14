@@ -234,6 +234,13 @@
 
   <footer><i data-icon="lock"></i>Your QR content stays on this device.</footer>
 </main>
+<dialog id="saveDialog" aria-labelledby="saveTitle">
+  <div class="heading"><h2 id="saveTitle">Save your design</h2><button type="button" aria-label="Close download"><i data-icon="close"></i></button></div>
+  <img id="savePreview" hidden alt="Your finished design">
+  <p id="saveNote" role="status"></p>
+  <button type="button" id="shareFile" hidden>Save or share</button>
+  <a id="saveFile" hidden>Download file</a>
+</dialog>
 <dialog id="viewer" aria-labelledby="viewerTitle">
   <div class="heading"><h2 id="viewerTitle">Scan preview</h2><button aria-label="Close preview"><i data-icon="close"></i></button></div>
   <img id="largeQR" alt="Enlarged QR code">
