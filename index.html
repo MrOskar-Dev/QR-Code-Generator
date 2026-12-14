@@ -158,7 +158,7 @@
       </div>
       <div id="creative" hidden>
         <div class="heading"><h2 id="artTitle">Artwork</h2><button type="button" id="inspire">Try an idea</button></div>
-        <button type="button" id="santa"><img alt="" src="./santa.png"><span>Use Santa frame<small>Transparent PNG · Free preset</small></span></button>
+        <button type="button" id="santa"><img alt="" loading="lazy" decoding="async" src="./santa.png"><span>Use Santa frame<small>Transparent PNG · Free preset</small></span></button>
         <label>Design method<select id="method"><option value="clear">Clear photo</option><option value="corner">Photo + corner QR</option><option value="shape">Shape the QR dots</option><option value="photo">Blend with a photo</option></select></label>
         <label><span id="promptTitle">Describe your design</span><textarea id="prompt" maxlength="1600" rows="2" placeholder="A red fox in Japanese ink style"></textarea></label>
         <div id="quickPrompts" role="group" aria-label="Add or remove prompt instructions">
@@ -225,9 +225,13 @@
       <div class="exports">
         <label>Format<select id="format" form="editor"><option>PNG</option><option>SVG</option></select></label>
       </div>
-      <button id="download" disabled><i data-icon="download"></i>Download<span>QR code</span></button>
+      <a id="download" aria-disabled="true"><i data-icon="download"></i><b id="downloadLabel">Download</b><span>QR code</span></a>
       </div>
-      <small id="hint">Enter your content to enable download.</small>
+      <small id="hint">Add content to download.</small>
+      <div id="fileTools" hidden>
+        <button id="sendDesign" hidden>Share</button>
+        <button id="otherSave">Save options</button>
+      </div>
       <p id="exportError" role="alert"></p>
     </section>
   </div>
@@ -240,6 +244,7 @@
   <p id="saveNote" role="status"></p>
   <button type="button" id="shareFile" hidden>Save or share</button>
   <a id="saveFile" hidden>Download file</a>
+  <small id="browserHelp">If downloads are blocked, open this page in Safari or Chrome. A link to QR Studio does not include your design.</small>
 </dialog>
 <dialog id="viewer" aria-labelledby="viewerTitle">
   <div class="heading"><h2 id="viewerTitle">Scan preview</h2><button aria-label="Close preview"><i data-icon="close"></i></button></div>

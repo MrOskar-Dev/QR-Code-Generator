@@ -90,8 +90,8 @@ small,.logo>span:first-child,#availability,footer,dialog p{font-weight:400;color
 .artistic .saveRow{grid-template-columns:1fr}
 #format{height:48px}
 #download,#generate{height:48px;border-radius:11px;font-size:15px;background:var(--primary);color:white;width:100%}
-#download:hover:enabled,#generate:hover:enabled{background:#2048d4;color:white}
-#download:disabled{opacity:.65;background:#536586;cursor:not-allowed}
+#download[href]:hover,#generate:hover:enabled{background:#2048d4;color:white}
+#download[aria-disabled=true]{opacity:.65;background:#536586;cursor:not-allowed}
 #hint{display:block;text-align:center;margin-top:9px}
 #gallery{margin-top:26px}
 #presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:14px}
@@ -327,7 +327,7 @@ main{padding-top:24px}
   .saveRow #format{font-size:14px;padding-inline:6px;height:44px;margin:0}
   #download{font-size:14px;gap:5px;height:44px;line-height:1.1}
   #download svg{width:16px}
-  #download span,main:has(#contentFields:not([hidden])) #gallery{display:none}
+  #download>span,main:has(#contentFields:not([hidden])) #gallery{display:none}
   #patternPanel #motifs{margin-top:8px}
   #motifs button{min-height:52px;height:52px}
   #pack .frameMenu{margin-top:0}
@@ -598,3 +598,15 @@ main{padding-top:24px}
 #saveDialog :is(#saveFile,#shareFile){display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:12px;border-radius:10px;text-decoration:none;font-size:15px;font-weight:600}
 #saveFile,#saveDialog #shareFile{color:white;background:var(--primary)}
 #saveDialog #shareFile:not([hidden])+#saveFile{background:var(--tint);color:var(--accent)}
+#download{display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;font-weight:600}
+#download svg{width:18px;height:18px}
+#downloadLabel{color:inherit;font-weight:inherit}
+#download[aria-busy=true]{cursor:progress}
+#download[aria-busy=true]>span{display:none}
+#fileTools{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px}
+#fileTools button{color:var(--accent);font-size:13px;min-height:32px}
+#browserHelp{display:block;margin-top:12px}
+@media(max-width:800px){
+  #fileTools{grid-column:2;grid-row:3;flex-wrap:wrap;gap:0 8px;margin:0}
+  #fileTools button{font-size:12px;min-height:30px}
+}

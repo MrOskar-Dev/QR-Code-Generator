@@ -1,6 +1,38 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {prepareExport} from './export.js'
+import {bindExport,prepareExport} from './export.js'
+
+test('only the latest QR can be downloaded and shared',async t=>{
+  const elements = {}
+  const getElementById = id => elements[id] ??= {
+    setAttribute(k,v){this[k]=v}, removeAttribute(k){delete this[k]}
+  }
+  const shared = []
+  const original = Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  globalThis.document = {getElementById}
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{
+    canShare:()=>true, share:({files})=>shared.push(files[0])
+  }})
+  t.after(()=>{
+    delete globalThis.document
+    if (original) Object.defineProperty(globalThis,'navigator',original)
+    else delete globalThis.navigator
+  })
+  const link = getElementById('download')
+  const update = bindExport(link,4096)
+  update('first','svg','code')
+  await new Promise(resolve=>setTimeout(resolve,10))
+  assert.match(link.href,/^blob:/)
+  update('second','svg','code')
+  assert.equal(link.href,undefined)
+  assert.equal(elements.fileTools.hidden,true)
+  await new Promise(resolve=>setTimeout(resolve,10))
+  assert.equal(await (await fetch(link.href)).text(),'second')
+  await elements.sendDesign.onclick()
+  assert.equal(await shared[0].text(),'second')
+  update(null)
+  assert.equal(link.href,undefined)
+})
 
 test('SVG download keeps the original vector data without rasterisation',async()=>{
   const {blob}=await prepareExport('<svg/>','svg',4096)

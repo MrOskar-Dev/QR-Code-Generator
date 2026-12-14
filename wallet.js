@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+
 
 const el = id => document.getElementById(id)
 const dialog = el('wallet')
@@ -140,7 +140,8 @@ export async function configureWallet(config) {
   el('testNotice').hidden = !config.sandbox
   if (!auth) {
     note.textContent = ''
-    auth = createClient(config.url,config.key,{auth:{flowType:'pkce'}}).auth
+    const {createClient} = await import('@supabase/supabase-js')
+    auth ??= createClient(config.url,config.key,{auth:{flowType:'pkce'}}).auth
     auth.onAuthStateChange(()=>setTimeout(refreshWallet,0))
     window.addEventListener('focus',refreshWallet)
   }

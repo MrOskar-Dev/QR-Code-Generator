@@ -1,4 +1,4 @@
-import {prepareExport, renderPNG} from './export.js'
+import {bindExport} from './export.js'
 import {configureWallet,openWallet,hasCredits,refreshWallet,token} from './wallet.js'
 import { payload, makeSVG, colourWarning } from './qr.js'
 import { encodeArt, composeArt, locateSign, fitToSign } from './art.js'
@@ -88,7 +88,7 @@ for (const button of panelButtons) button.onclick = () => showPanel(button.datas
 let kind = 'link'
 let logo = ''
 const exportSize = 4096
-let exporting = false
+const syncExport = bindExport(download, exportSize)
 let current = ''
 let loading = false
 let revision = 0
@@ -240,6 +240,7 @@ function aiLayout() {
   byId('qrUploadRow').hidden = !upload
   showPanel(panel)
   byId('santa').hidden = !frame
+  if (frame) byId('santa').querySelector('img').loading = 'eager'
   byId('artTitle').textContent = frame ? 'Frame artwork' : 'QR artwork'
   byId('promptTitle').textContent = frame ? 'Describe your frame' : 'Describe the artwork inside the QR'
   byId('photoTitle').textContent = frame ? 'Upload a frame or reference' : 'Reference image'
@@ -375,7 +376,7 @@ function update() {
         svg = design.svg
       } else svg = makeSVG(text, fields.ink, fields.paper, size, logo, position)
       if (value && !loading) current = svg
-      preview.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+      preview.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('width="4096" height="4096"','width="1024" height="1024"'))
       preview.alt = value ? 'Your QR code' : 'Sample QR code'
       preview.hidden = false
       status.textContent = loading ? 'Loading' : value ? 'Live' : 'Sample'
@@ -390,7 +391,8 @@ function update() {
   byId('empty').hidden = !preview.hidden
   const hasCode = source.value==='upload' ? !!importedQR : source.value==='style' || !!artwork
   const movable = sign ? hasCode : !preview.hidden && (artistic ? target==='code' && source.value==='art' && !!artwork : picture || !!logo)
-  byId('hint').textContent = artistic && !hasCode ? 'Choose a QR image.' : 'Add content to download.'
+  byId('hint').textContent = artistic && !hasCode ? 'Choose a QR image.' :
+    kind === 'link' && !fields.url ? 'Sample only. Enter a website address to download your QR.' : 'Add content to download.'
   byId('placement').hidden = !movable
   byId('scaleRow').hidden = !picture && !artistic
   byId('scale').min = sign ? '50' : framed() && byId('fit').value === 'fill' ? '100' : '45'
@@ -403,7 +405,8 @@ function update() {
   byId('hint').hidden = !!current || preview.hidden
   byId('adjust').hidden = !movable && !designer && byId('variations').hidden
   byId('adjust').querySelector('summary').textContent = designer ? (movable ? 'Position & pattern' : 'Pattern settings') : artistic ? 'Adjust QR' : 'Logo position'
-  download.disabled = exporting || !current || (artistic && busy)
+  const prefix = artistic ? target==='frame' ? 'frame' : showingSign() ? 'framed-qr' : 'qr-art' : 'qrcode'
+  syncExport(artistic && busy ? null : current, byId('format').value.toLowerCase(),prefix)
   status.classList.toggle('live', Boolean(current))
   if (artistic && busy) status.textContent = 'Working…'
 }
@@ -536,82 +539,6 @@ file.onchange = async () => {
   update()
 }
 
-const saveDialog = byId('saveDialog')
-const saveNote = byId('saveNote')
-const saveFile = byId('saveFile')
-const shareFile = byId('shareFile')
-const savePreview = byId('savePreview')
-function clearExport() {
-  const url = saveFile.getAttribute('href')
-  if (url) setTimeout(()=>URL.revokeObjectURL(url),60000)
-  saveFile.removeAttribute('href')
-  savePreview.removeAttribute('src')
-  shareFile.onclick = null
-  saveFile.hidden = shareFile.hidden = savePreview.hidden = true
-}
-saveDialog.addEventListener('close',clearExport)
-
-download.onclick = async () => {
-  const design = current
-  if (!design || exporting) return
-  const format = byId('format').value.toLowerCase()
-  const name = (artistic ? target==='frame' ? 'frame.' : showingSign() ? 'framed-qr.' : 'qr-art.' : 'qrcode.') + format
-  const mobile = matchMedia('(pointer:coarse), (max-width:800px)').matches || navigator.maxTouchPoints > 1
-  exporting = download.disabled = true
-  byId('exportError').textContent = ''
-  if (mobile) {
-    clearExport()
-    saveNote.textContent = 'Preparing your file…'
-    saveDialog.showModal()
-  }
-  try {
-    const {blob,width} = await prepareExport(design,format,exportSize,renderPNG)
-    if (mobile && !saveDialog.open) return
-    if (design !== current) {
-      if (mobile) saveNote.textContent = 'Design changed. Close and download again.'
-      return
-    }
-    const url = URL.createObjectURL(blob)
-    if (!mobile) {
-      const link = document.createElement('a')
-      link.download = name
-      link.href = url
-      document.body.append(link)
-      link.click()
-      link.remove()
-      setTimeout(()=>URL.revokeObjectURL(url),60000)
-      if (width && width < exportSize) byId('exportError').textContent = 'Saved at '+width+' px due to device limits.'
-      return
-    }
-    saveFile.href = url
-    saveFile.download = name
-    saveFile.textContent = 'Download '+format.toUpperCase()
-    saveFile.hidden = false
-    savePreview.src = url
-    savePreview.hidden = false
-    saveNote.textContent = width ? width+' × '+width+' px · You can also press and hold the image to save it.' : 'SVG · Scalable vector file'
-    if (navigator.share && navigator.canShare && typeof File === 'function') {
-      const files = [new File([blob],name,{type:blob.type})]
-      if (!navigator.canShare({files})) return
-      shareFile.hidden = false
-      shareFile.onclick = async () => {
-        try { await navigator.share({files}) }
-        catch (error) {
-          if (error.name !== 'AbortError') saveNote.textContent = 'Sharing unavailable. Use the download link below.'
-        }
-      }
-    }
-  } catch {
-    if (!mobile || saveFile.hidden) {
-      const message = 'Could not prepare the file. Close other tabs and try again.'
-      if (mobile) saveNote.textContent = message
-      else byId('exportError').textContent = message
-    }
-  } finally {
-    exporting = false
-    download.disabled = !current || (artistic && busy)
-  }
-}
 arrangeEditor()
 update()
 
