@@ -46,6 +46,16 @@ export function appBrowser(ua, origin) {
   return {chrome, advice:'Downloads may be blocked here. Before editing, tap ⋯ and open in '+browser+'.'}
 }
 
+export async function temporaryFile(blob,signal) {
+  const path = '/.netlify/functions/download'
+  if (blob.size>4000000) throw Error('size')
+  const response = await fetch(path,{method:'POST',body:blob,signal,headers:{'X-QR-Export':'1'},redirect:'error'})
+  if (!response.ok) throw Error('upload')
+  const {id} = await response.json()
+  if (!/^\d{13}-[a-f0-9]{64}\.(png|svg)$/.test(id)) throw Error('link')
+  return location.origin+path+'?id='+id
+}
+
 // Keep one finished file per revision. Both saving and sharing run directly
 // from the user's tap, without waiting for a canvas encode in the tap handler.
 export function bindExport(link, size) {
@@ -54,8 +64,14 @@ export function bindExport(link, size) {
   const preview = el('savePreview'), save = el('saveFile'), label = el('downloadLabel')
   const shareButtons = [el('sendDesign'),el('shareFile')]
   const embedded = appBrowser(navigator.userAgent,globalThis.location?.origin)
+  const online = embedded && globalThis.location?.protocol==='https:'
   const copy = el('copyPNG')
-  if (embedded) {
+  if (online) {
+    el('appBrowser').hidden = false
+    el('appAdvice').textContent = 'Download uploads your finished file for a 5-minute link. Anyone with the link can save it. For private codes, use Save options instead.'
+    el('privacyNote').textContent = 'Only tap Download if you want a temporary online copy.'
+    el('browserHelp').textContent = 'To keep your file local, press and hold the image or use the options above.'
+  } else if (embedded) {
     el('appBrowser').hidden = false
     el('appAdvice').textContent = embedded.advice
     if (embedded.chrome) {
@@ -76,19 +92,83 @@ export function bindExport(link, size) {
     }
   }
   let job, timer, running = false
-  function options() {
+  el('copyLink').onclick = async()=>{
+    const task = job
+    if (!task?.remote) return
+    try {
+      await navigator.clipboard.writeText(task.remote)
+      if (task===job) note.textContent = 'Link copied. Paste it in your browser to download.'
+    } catch {
+      if (task!==job) return
+      const field = el('manualLink')
+      field.value = task.remote
+      field.hidden = false
+      field.select()
+    }
+  }
+  async function downloadOnline(task) {
+    if (task.controller) return
+    task.controller = new AbortController()
+    const timeout = setTimeout(()=>task.controller?.abort(),25000)
+    label.textContent = 'Sending…'
+    link.setAttribute('aria-busy','true')
+    try {
+      if (!task.remote || Date.now()>=task.refreshAt) {
+        const start = Date.now()
+        let file = task.blob
+        task.sentWidth = task.width
+        while (file.size>4000000 && task.sentWidth>1024) {
+          const smaller = await prepareExport(task.design,'png',task.sentWidth/2,renderPNG)
+          if (task!==job) return
+          task.sentWidth = smaller.width
+          file = smaller.blob
+        }
+        const url = await temporaryFile(file,task.controller.signal)
+        if (task!==job) return
+        task.remote = url
+        task.refreshAt = start+270000
+      }
+      if (task!==job) return
+      options(true)
+      save.click()
+    } catch (error) {
+      if (task!==job) return
+      options()
+      note.textContent = error.message==='size' ? 'Over 4 MB. Use Share or press and hold the image.' :
+        'Could not create the link. Try Download again or press and hold the image.'
+    } finally {
+      clearTimeout(timeout)
+      task.controller = null
+      if (task===job) {
+        label.textContent = 'Download'
+        link.removeAttribute('aria-busy')
+      }
+    }
+  }
+  function options(remote=false) {
     if (!job?.url) return
+    const direct = remote===true && !!job.remote
+    el('copyLink').hidden = !direct
+    el('manualLink').hidden = true
+    const chrome = el('chromeFile')
+    chrome.hidden = !direct || !embedded?.chrome
+    if (!chrome.hidden) chrome.href = embedded.chrome.replace('/#Intent',job.remote.slice(location.origin.length)+'#Intent')
     preview.src = job.url
     preview.hidden = false
-    save.href = job.url
+    save.href = direct ? job.remote : job.url
     save.download = job.name
-    save.hidden = !!embedded && !!job.width
+    save.hidden = !direct && !!embedded && !!job.width
     copy.hidden = !job.width || !navigator.clipboard?.write || typeof ClipboardItem !== 'function'
     save.textContent = 'Download '+job.format.toUpperCase()
     note.textContent = job.width ? job.width+' × '+job.width+' px · Press and hold the image to save it.' : 'SVG · Scalable vector file'
+    if (online) el('browserHelp').textContent = direct ?
+      'Anyone with this link can download the file for 5 minutes from creation. Close this window and tap Download again for a new link after expiry.' :
+      'These save options work locally. Press and hold the image to see more options.'
+    if (direct) note.textContent = (job.sentWidth<job.width ? 'Large image resized to '+job.sentWidth+' px. ' : '')+
+      'If nothing downloads, tap the button below or copy the link into your browser.'
     if (!dialog.open) dialog.showModal()
   }
-  el('otherSave').onclick = options
+  el('otherSave').onclick = ()=>options()
   async function share() {
     if (!job?.files) return
     try { await navigator.share({files:job.files}) }
@@ -104,7 +184,8 @@ export function bindExport(link, size) {
     if (!job?.url) { e.preventDefault(); return }
     if (embedded) {
       e.preventDefault()
-      if (job.files) share()
+      if (online) downloadOnline(job)
+      else if (job.files) share()
       else options()
       return
     }
@@ -125,7 +206,7 @@ export function bindExport(link, size) {
       label.textContent = 'Download'
       link.removeAttribute('aria-disabled')
       link.removeAttribute('aria-busy')
-      tools.hidden = !!embedded
+      tools.hidden = !!embedded && !online
       if (width && width < size) el('exportError').textContent = 'Device limit: PNG ready at '+width+' px.'
       if (navigator.share && navigator.canShare && typeof File === 'function') {
         try {
@@ -137,7 +218,7 @@ export function bindExport(link, size) {
           }
         } catch { /* Direct download remains available. */ }
       }
-      if (embedded) {
+      if (embedded && !online) {
         label.textContent = task.files ? 'Share' : 'Save options'
         el('sendDesign').hidden = true
         el('otherSave').hidden = !task.files
@@ -155,6 +236,9 @@ export function bindExport(link, size) {
   return (design,format,prefix)=>{
     if (job && job.design === design && job.format === format && job.prefix === prefix) return
     clearTimeout(timer)
+    job?.controller?.abort()
+    el('manualLink').value = ''
+    el('chromeFile').removeAttribute('href')
     if (dialog.open) dialog.close()
     if (job?.url) {
       const old = job.url

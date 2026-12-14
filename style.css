@@ -609,6 +609,9 @@ main{padding-top:24px}
 #fileTools{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px}
 #fileTools button{color:var(--accent);font-size:13px;min-height:32px}
 #browserHelp{display:block;margin-top:12px}
+#chromeFile,#copyLink{display:block;text-align:center;padding:12px;color:var(--accent);font-weight:600;width:100%}
+#appBrowser{flex-wrap:wrap}
+#appAdvice{flex:1;min-width:180px}
 @media(max-width:800px){
   #fileTools{grid-column:2;grid-row:3;flex-wrap:wrap;gap:0 8px;margin:0}
   #fileTools button{font-size:12px;min-height:30px}

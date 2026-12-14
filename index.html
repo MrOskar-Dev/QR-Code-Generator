@@ -240,7 +240,7 @@
     </section>
   </div>
 
-  <footer><i data-icon="lock"></i>Your QR content stays on this device.</footer>
+  <footer><i data-icon="lock"></i><span id="privacyNote">Your QR content stays on this device.</span></footer>
 </main>
 <dialog id="saveDialog" aria-labelledby="saveTitle">
   <div class="heading"><h2 id="saveTitle">Save your design</h2><button type="button" aria-label="Close download"><i data-icon="close"></i></button></div>
@@ -249,6 +249,9 @@
   <button type="button" id="copyPNG" hidden>Copy image</button>
   <button type="button" id="shareFile" hidden>Save or share</button>
   <a id="saveFile" hidden>Download file</a>
+  <a id="chromeFile" hidden>Download in Chrome</a>
+  <button type="button" id="copyLink" hidden>Copy download link</button>
+  <input readonly id="manualLink" hidden aria-label="Temporary download link">
   <small id="browserHelp">If downloads are blocked, open this page in Safari or Chrome. A link to QR Studio does not include your design.</small>
 </dialog>
 <dialog id="viewer" aria-labelledby="viewerTitle">

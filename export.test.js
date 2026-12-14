@@ -70,6 +70,48 @@ test('Messenger without file sharing offers a PNG preview without following a bl
   update(null)
 })
 
+test('Messenger uploads only on tap, cancels outdated work and opens the same file in Chrome',async t=>{
+  const elements = {}
+  const clicks = []
+  const getElementById = id => elements[id] ??= {
+    setAttribute(k,v){this[k]=v}, removeAttribute(k){delete this[k]},
+    showModal(){this.open=true},close(){this.open=false},click(){clicks.push(this.href)}
+  }
+  const origin='https://qr-studio-test.netlify.app'
+  const requests=[]
+  const id=Date.now()+'-'+'a'.repeat(64)+'.svg'
+  const env={document:{getElementById},navigator:{userAgent:'Android Messenger'},
+    location:{origin,protocol:'https:'},fetch:(url,init)=>new Promise(resolve=>{
+      requests.push({url,init,finish:()=>resolve(Response.json({id}))})
+    })}
+  for (const [key,value] of Object.entries(env)) {
+    const original=Object.getOwnPropertyDescriptor(globalThis,key)
+    Object.defineProperty(globalThis,key,{configurable:true,value})
+    t.after(()=>{if(original) Object.defineProperty(globalThis,key,original); else delete globalThis[key]})
+  }
+  const link=getElementById('download')
+  const update=bindExport(link,4096)
+  const wait=()=>new Promise(resolve=>setTimeout(resolve,15))
+  const tap=()=>link.onclick({preventDefault(){}})
+  update('first','svg','code')
+  await wait()
+  assert.equal(requests.length,0)
+  tap();tap()
+  assert.equal(requests.length,1)
+  update('second','svg','code')
+  assert.equal(requests[0].init.signal.aborted,true)
+  requests[0].finish()
+  await wait()
+  assert.equal(clicks.length,0)
+  tap()
+  assert.equal(await requests[1].init.body.text(),'second')
+  requests[1].finish()
+  await wait()
+  assert.deepEqual(clicks,[origin+'/.netlify/functions/download?id='+id])
+  assert.ok(elements.chromeFile.href.includes('?id='+id+'#Intent'))
+  update(null)
+})
+
 test('SVG download keeps the original vector data without rasterisation',async()=>{
   const {blob}=await prepareExport('<svg/>','svg',4096)
   assert.equal(blob.type,'image/svg+xml')
