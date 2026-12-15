@@ -1,4 +1,4 @@
-# QR Studio
+# MakeItQR
 
 For photo edits, enter a prompt such as “Remove the background”. Generate with AI sends the full frame, resized to a maximum of 1024 pixels, with your edit instructions.
 
@@ -18,7 +18,7 @@ In Designer, open Illustrated frame and choose a theme. Christmas, Animals, Cars
 
 Choose Frame to create a blank illustration without entering QR content. Upload a square frame, use the Santa preset or describe a new one. Save the frame as PNG to reuse it after closing the page.
 
-Choose Add QR code to place a code in the frame. Choose a ready-made style, use AI or a photo, or import an existing PNG, JPG or WebP code. Imported codes keep their original destination and are not verified by the generator. Drag the code and use Scale to adjust its placement. Clear Place QR in my frame to work on the code alone.
+Choose Add QR code to place a code in the frame. Choose a ready-made style, use AI or a photo, or import an existing PNG, JPG or WebP code. Imported codes keep their original destination. When the source decodes locally, the app compares the framed result with that source. This does not check whether the destination is safe. Drag the code and use Scale to adjust its placement. Clear Place QR in my frame to work on the code alone.
 
 Frame and QR prompts and reference images are kept separately for the current session. Each Generate action can incur an API charge. Switching between the two, adjusting placement and exporting are local.
 
@@ -34,9 +34,11 @@ Use Node.js 22.12+ or Node.js 24.
 
 Netlify settings are in netlify.toml. The build outputs are ignored by Git.
 
+For a combined brief, use a separate sentence such as “A fox holding a sign. Style the QR with a purple butterfly.” Recognised QR motifs and colours are applied locally in the style selector. Unsupported motifs may require a separate artwork generation.
+
 ## AI QR and local photos
 
-AI QR accepts up to 320 UTF-8 bytes of QR content. Choose a JPG or PNG up to 8 MB to make a photo QR instantly, offline. The browser centre-crops the image, combines it with a high error correction symbol and checks the encoded data against the pixel centres before offering a PNG. This aligned data check does not test real-world camera focus, print quality or lighting.
+AI QR accepts up to 320 UTF-8 bytes of QR content. Choose a JPG or PNG up to 8 MB to make a photo QR instantly, offline. The browser centre-crops the image, combines it with a high error correction symbol and checks the encoded data against the pixel centres before offering a PNG. During PNG export, jsQR checks the composition at 896 px and again at 512 px with slight blur. If necessary the app tries a bolder rendering locally and only uses it if the scan score improves. Check scan means that at least one test failed. Test the final print with a phone.
 
 On Windows, run Start-QR-AI.cmd after building. Paste your OpenAI API key at the masked prompt. The launcher uses it for this session only. Leave the console open while using the local server. Closing it stops the server.
 

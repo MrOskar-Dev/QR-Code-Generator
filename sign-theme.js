@@ -1,8 +1,9 @@
+import {fold} from './art-intent.js'
 import { stencilFor } from './motifs.js'
 
 // Keep styling local so edits to the QR do not require another image generation.
 export function signTheme(prompt) {
-  const s = prompt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l')
+  const s = fold(prompt)
   const detail = s.split(/(?:kod(?:em|u)?\s+)?qr(?:\s*code)?\s+(?:zrob|ma byc|w stylu|powinien|should|with|in the style of|itself)/).pop()
   if (/\b(?:plain|classic|standard|zwykl\w*|klasycz\w*|bez wzoru|black and white|czarno.bial\w*)\b/.test(detail.replace(/\b(?:nie(?: taki)?|not(?: a)?) (?:zwykl\w*|plain|classic|standard)\b/g,''))) return null
   const holiday = /\b(?:christmas|xmas|swiatecz\w*|bozonarodzeni\w*|choink\w*)\b/.test(detail) || /\b(?:mikolaj\w*|santa)\b/.test(s)
@@ -16,9 +17,10 @@ export function signTheme(prompt) {
   const motif = motifs.find(([,pattern])=>pattern.test(detail))?.[0] || (holiday?'Tree':null)
   const red = /czerwon|\bred\b/.test(detail)
   const green = /zielon|\bgreen\b/.test(detail)
+  const purple = /fiolet|purple|violet/.test(detail)
   const blue = /niebiesk|blue/.test(detail)
-  if (!holiday && !snow && !motif && !red && !green && !blue) return null
-  return {motif,snow:snow || holiday,holiday,colour:red?'#a60b31':green?'#006047':blue?'#17478e':null}
+  if (!holiday && !snow && !motif && !red && !green && !blue && !purple) return null
+  return {motif,snow:snow || holiday,holiday,colour:red?'#a60b31':green?'#006047':blue?'#17478e':purple?'#6506a8':null}
 }
 
 function flake(ctx,x,y,r) {

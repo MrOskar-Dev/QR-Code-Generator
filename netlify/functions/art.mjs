@@ -1,3 +1,4 @@
+import {fold, frameBrief} from '../../art-intent.js'
 import {config,services,paidGeneration} from '../lib/credits.mjs'
 
 
@@ -39,7 +40,7 @@ async function imageFailure(result) {
 
 // Decide from the description only. The QR payload never leaves the browser.
 export function frameAnchor(prompt) {
-  const s = prompt.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('ł','l')
+  const s = fold(prompt)
   if (/\b(?:no|without|remove|bez|usun)\s+(?:a |the )?(?:frame|border|ramk\w*|obramowani\w*)\b/.test(s)) return null
   const qr = /\bqr(?:[- ]?code)?\b|\bkod(?:em|u)?\b/.test(s)
   const holding = /\b(?:hold\w*|carr(?:y|ies)\w*|hug\w*|biting|in (?:its |his |her )?mouth|trzym\w*|niesie|zlap\w*|w pys\w*|w lap\w*|przytul\w*)\b/.test(s)
@@ -93,29 +94,29 @@ export async function handleArt(request, env, send = fetch) {
   const anchor = input.target === 'code' ? null : input.target === 'frame'
     ? frameAnchor(prompt) || (/hold|trzym|pysku|niesie/i.test(prompt) ? .63 : .5)
     : frameAnchor(prompt)
-  const withBackdrop = /\b(?:with (?:a |the )?background|in (?:a |the )?(?:forest|room|village)|z tłem|z tlem|na tle|w lesie)\b/i.test(prompt)
-  const transparent = !!anchor && (!withBackdrop || /transparent|without (?:a |the )?background|remove (?:the )?background|bez t[łl]a|usu[nń] t[łl]o/i.test(prompt))
-  // A second instruction about the QR itself is rendered locally. Don't let
-  // the illustrator paint a fake pattern or put the code motif behind the sign.
-  const scene = prompt.split(/[.!?\n]\s*(?=(?:sam\s+)?(?:kod\s+)?qr(?:\s*code)?\s+(?:zrób|zrob|ma być|ma byc|powinien|w stylu|should|itself)|(?:style|make|design)\s+(?:the\s+)?qr\b)/i)[0]
-  const layout = anchor ? 'Create a square illustration for this brief: '+(input.target==='frame' ? prompt : scene || prompt)+
+  const brief = frameBrief(prompt)
+  const transparent = brief.cutout || (!!anchor && !brief.backdrop)
+  const layout = anchor ? 'Create a square illustration for this brief: '+brief.scene+
     '\nThe actual QR will be inserted later by software. Leave a flat, solid pure white EMPTY square, 52% of the image width, centered horizontally with its center at '+Math.round(anchor*100)+'% of the image height from the top. Keep the square perfectly front-facing, axis aligned, with no perspective, marks, shadows, text or QR pattern. Give it a subtle contrasting outline outside its edges. '+
     (anchor>.5 ? 'Use this blank square as the sign being held. Keep the face above it, paws or hands only on the outer rim. ' : 'Arrange all decorative elements outside this square. ')+
     (image ? 'Preserve the identity and appearance of the reference subject.' : '') : ''
+  const guidance = transparent ? direction.replace('on pure white','on a transparent background') : direction
+  const illustration = anchor && transparent ? layout+'\nIsolate the complete subject and card as a single cutout on a truly transparent alpha background. Keep the white card, fur, and all interior white details opaque. No scenery, floor, drop shadow, outside snow, simulated checkerboard or background fill.' : layout
   const params = {
     model: imageModel(env),
-    prompt: transparent ? layout+'\nIsolate the complete subject and card as a single cutout on a truly transparent alpha background. Keep the white card, fur, and all interior white details opaque. No scenery, floor, drop shadow, outside snow, simulated checkerboard or background fill.' : layout || (image ? prompt : direction + prompt),
+    prompt: illustration || (image ? prompt : guidance + prompt),
     size: '1024x1024', quality: 'medium', output_format: transparent ? 'png' : 'jpeg',
     ...(transparent ? {background:'transparent'} : {})
   }
   const headers = { Authorization: 'Bearer ' + env.OPENAI_API_KEY }
   let body
   if (image) {
-    if (typeof image !== 'string' || !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/.test(image))
+    const png = typeof image==='string' && image.startsWith('data:image/png;')
+    if (typeof image !== 'string' || !/^data:image\/(?:jpeg;base64,\/9j\/|png;base64,iVBORw0KGgo)[a-zA-Z0-9+/]+={0,2}$/.test(image))
       return fail('Invalid reference image.')
     body = new FormData()
     for (const [key, value] of Object.entries(params)) body.append(key, value)
-    body.append('image', new Blob([Buffer.from(image.split(',')[1], 'base64')], { type: 'image/jpeg' }), 'reference.jpg')
+    body.append('image', new Blob([Buffer.from(image.split(',')[1], 'base64')], {type:png?'image/png':'image/jpeg'}), png?'reference.png':'reference.jpg')
   } else {
     headers['Content-Type'] = 'application/json'
     body = JSON.stringify(params)
@@ -126,7 +127,7 @@ export async function handleArt(request, env, send = fetch) {
     if (!result.ok) return await imageFailure(result)
     const base64 = (await result.json()).data?.[0]?.b64_json
     if (!base64) return fail('No image returned.', 502)
-    return reply({ image: 'data:image/'+params.output_format+';base64,' + base64, ...(anchor ? {anchor} : {}) })
+    return reply({ image: 'data:image/'+params.output_format+';base64,' + base64, ...(anchor ? {anchor,qrStyle:brief.style} : {}) })
   } catch {
     return fail('Could not reach the image service or the request timed out.', 502)
   }
@@ -134,7 +135,7 @@ export async function handleArt(request, env, send = fetch) {
 
 // Test payments must never trigger a billable image call.
 export function sandboxImage() {
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" rx="120" fill="#214dbf"/><circle cx="144" cy="138" r="62" fill="#ffc945"/><circle cx="872" cy="888" r="75" fill="#26ceba"/><rect x="192" y="192" width="640" height="640" fill="white"/><text x="512" y="115" fill="white" text-anchor="middle" font-family="sans-serif" font-size="60">QR Studio · TEST</text></svg>'
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" rx="120" fill="#214dbf"/><circle cx="144" cy="138" r="62" fill="#ffc945"/><circle cx="872" cy="888" r="75" fill="#26ceba"/><rect x="192" y="192" width="640" height="640" fill="white"/><text x="512" y="115" fill="white" text-anchor="middle" font-family="sans-serif" font-size="60">MakeItQR · TEST</text></svg>'
   return reply({image:'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64'),anchor:0.5})
 }
 

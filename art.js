@@ -64,19 +64,42 @@ export function readArt(qr, sample) {
 // or background. Distances and size are fractions of the whole illustration.
 export function findSign(pixels,n,anchor) {
   const rows = [new Uint16Array(n+1),new Uint16Array(n+1)]
+  const lightAt = (x,y) => {
+    if (x<0 || y<0 || x>=n || y>=n) return true
+    const p = (y*n+x)*4
+    return pixels[p+3]>240 && Math.min(pixels[p],pixels[p+1],pixels[p+2])>225
+  }
+  // A large white background alone is not a card. Look for a contrasting
+  // rim just beyond the candidate, allowing one side to blend into the art.
+  function hasRim(x,y,side) {
+    const left=x-side+1, top=y-side+1
+    const gap=Math.ceil(side*.115)
+    function edge(dx,dy) {
+      let hits=0
+      for (let i=1;i<=5;i++) {
+        const d=Math.floor(i*side/6)
+        const a=dx>0 ? x : dx<0 ? left : left+d
+        const b=dy>0 ? y : dy<0 ? top : top+d
+        for (let k=1;k<=gap;k++) {
+          if (!lightAt(a+dx*k,b+dy*k)) { hits++; break }
+        }
+      }
+      return hits>=3
+    }
+    return [edge(-1,0),edge(1,0),edge(0,-1),edge(0,1)].filter(Boolean).length>=3
+  }
   let best = null, score = 0
   for (let y=0;y<n;y++) {
     const row = rows[y%2], prev = rows[1-y%2]
     for (let x=0;x<n;x++) {
-      const p = (y*n+x)*4
-      const light = pixels[p+3]>240 && Math.min(pixels[p],pixels[p+1],pixels[p+2])>225
+      const light = lightAt(x,y)
       row[x+1] = light ? 1+Math.min(prev[x],prev[x+1],row[x]) : 0
-      const side = Math.min(row[x+1],Math.round(n*.6))
+      const side = row[x+1]
       if (side<n*.26) continue
       const cx = (x+1-side/2)/n, cy = (y+1-side/2)/n
       const distance = Math.hypot(cx-.5,cy-anchor)
       const rank = side/n-.42*distance
-      if (distance<.21 && rank>score) {
+      if (distance<.32 && rank>score && hasRim(x,y,side)) {
         best = {x:cx-.5,y:cy-.5,scale:side/n*.98}
         score = rank
       }
@@ -165,8 +188,9 @@ export function composeArt(frame,position,width,code,bounds) {
       const w = Math.round(layer.width*ratio), h = Math.round(layer.height*ratio)
       ctx.drawImage(layer,left+Math.floor((size-w)/2),top+Math.floor((size-h)/2),w,h)
     } else {
-      layer = renderCode(code.value,code.image,code.style,size,code.settings,frame ? 1 : 4)
+      layer = renderCode(code.value,code.image,code.style,size,code.settings,frame && !code.settings.safeMargin ? 1 : 4)
       ctx.drawImage(layer,left,top)
+      layer.width=0
     }
   }
   return canvas

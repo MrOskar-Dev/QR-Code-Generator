@@ -1,3 +1,5 @@
+import {verifiedArt,readComposite,scanArt} from './scan-art.js'
+import {signTheme} from './sign-theme.js'
 import {bindExport} from './export.js'
 import {setupApp} from './install.js'
 import {configureWallet,openWallet,hasCredits,refreshWallet,token} from './wallet.js'
@@ -223,7 +225,24 @@ byId('addCode').onclick = () => {
   chooseTarget('code')
   window.scrollTo(0,0)
 }
-function setFrame(image,anchor=.5) {
+function setFrame(image,anchor=.5,qrStyle='') {
+  const picker=byId('signStyle')
+  const last=picker.querySelector('[data-brief]')
+  const selected=last?.selected
+  last?.remove()
+  if (selected) picker.value='plain'
+  const theme=qrStyle && signTheme(qrStyle)
+  if (theme) {
+    const label=[theme.motif,theme.snow && 'Snowflakes',theme.colour].filter(Boolean).join(' + ')
+    const option=new Option('From prompt: '+label,qrStyle)
+    option.dataset.brief='true'
+    picker.add(option)
+    option.selected=true
+    source.value='style'
+  } else if (qrStyle) {
+    picker.value='plain'
+    source.value='style'
+  }
   frameImage = image
   initialSign = image ? locateSign(image,anchor) : null
   signPosition = initialSign && {...initialSign}
@@ -256,27 +275,6 @@ function aiLayout() {
   byId('result').querySelector('.exports').hidden = artistic
   download.hidden = artistic && !target
 }
-let scanTimer
-let scanVersion = 0
-function scanPreview(value) {
-  clearTimeout(scanTimer)
-  const version = ++scanVersion
-  const note = byId('scanStatus')
-  note.textContent = 'Pixel check only. Test with your phone before printing.'
-  if (!value || !('BarcodeDetector' in window)) return
-  scanTimer = setTimeout(async () => {
-    try {
-      const reader = new BarcodeDetector({formats:['qr_code']})
-      await preview.decode()
-      const codes = await reader.detect(preview)
-      if (version !== scanVersion) return
-      const ok = codes.some(code => code.rawValue === value)
-      note.textContent = ok ? 'Browser scan matched your content.' : 'Browser scan failed. Try Bold or Photo + corner QR.'
-      status.textContent = ok ? 'Scan matched' : 'Check scan'
-      status.classList.toggle('live',ok)
-    } catch { /* This browser may not support the QR format. */ }
-  },350)
-}
 const styles = document.querySelectorAll('[data-style]')
 const content = () => payload(kind, Object.fromEntries(new FormData(form)))
 
@@ -288,8 +286,7 @@ byId('theme').onclick = event => {
 
 function update() {
   aiLayout()
-  scanVersion++
-  clearTimeout(scanTimer)
+  byId('scanStatus').textContent = 'Test with a phone before printing.'
   const fields = Object.fromEntries(new FormData(form))
   fields.extras = extras
   byId('cornerInkRow').hidden = fields.cornerMode!=='Custom'
@@ -348,14 +345,46 @@ function update() {
         }
         const layer = upload ? {upload:importedQR} : {value:value || 'https://example.com/',image:art ? artwork : null,style,settings}
         const blank = target==='frame'
-        const render = width => composeArt(blank || sign ? frameImage : null,signPosition,width,available ? layer : null,initialSign)
+        const frame=blank || sign ? frameImage : null
+        const pos=signPosition, bounds=initialSign
+        const render = (width,strong=false) => {
+          const code=strong ? {...layer,style:'bold',settings:{...settings,safeMargin:true}} : layer
+          return composeArt(frame,pos,width,available ? code : null,bounds)
+        }
         preview.src = render(1024).toDataURL('image/png')
         if (blank || (available && (value || upload))) current = render
         preview.alt = !available ? 'Frame without QR' : current ? 'Your QR code' : 'Sample QR code'
         preview.hidden = false
         byId('variations').hidden = !available || upload
         status.textContent = !available ? 'Frame' : upload ? 'Imported' : value ? 'Pixel check' : 'Sample'
-        if (available && !upload) scanPreview(value)
+        const expected=upload ? importedQR?.decodedText : value
+        if (available && expected) {
+          status.textContent='Checking scan'
+          byId('scanStatus').textContent='Checking the final PNG.'
+          current = function checkedExport(width) {
+            function report(score,strong,canvas) {
+              if (current!==checkedExport) return
+              if (strong) {
+                const small=document.createElement('canvas')
+                small.width=small.height=1024
+                small.getContext('2d').drawImage(canvas,0,0,1024,1024)
+                preview.src=small.toDataURL('image/png')
+              }
+              status.textContent=score===2 ? (strong?'Scan improved':'Scan matched') : 'Check scan'
+              status.classList.toggle('live',score===2)
+              byId('scanStatus').textContent=(strong?'Applied stronger contrast. ':'')+
+                (score===2?'Both scan tests matched. Test with a phone before printing.':
+                 score===1?'Small scan failed. Enlarge the QR before printing.':
+                 'Scan failed. Try a larger QR or Photo + corner QR.')
+            }
+            if (upload) {
+              const canvas=render(width)
+              report(scanArt(canvas,expected),false,canvas)
+              return canvas
+            }
+            return verifiedArt(strong=>render(width,strong),expected,report)
+          }
+        } else if (available && upload) byId('scanStatus').textContent='Imported QR. Check the destination with your phone.'
       } else {
         preview.hidden = true
         byId('empty').textContent = !target ? 'Choose Frame or QR code to start' : target==='frame' ? 'Generate or upload a frame' : upload ? 'Choose a QR image' : 'Choose a photo or generate artwork'
@@ -682,8 +711,16 @@ async function runArt(task) {
       return
     }
     if (target==='frame') {
-      setFrame(image,result.anchor || .5)
-      if (result.preset && source.value==='style') byId('signStyle').value = 'christmas tree and snowflakes'
+      setFrame(image,result.anchor || .5,result.qrStyle)
+      if (result.generated) {
+        image.frameInfo={anchor:result.anchor,qrStyle:result.qrStyle}
+        if (result.qrStyle && !signTheme(result.qrStyle) && !/plain|classic|standard|klasycz|zwyk/i.test(result.qrStyle))
+          byId('artError').textContent='This QR style is not available as a preset. Choose a style or use AI or a photo inside the QR.'
+      }
+      if (result.preset) {
+        source.value='style'
+        byId('signStyle').value = 'christmas tree and snowflakes'
+      }
     }
     if (result.name) {
       generated = null
@@ -720,7 +757,14 @@ function uploadArt(input,imported) {
     const ctx = canvas.getContext('2d')
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
     bitmap.close?.()
-    if (imported) return {original:canvas,imported:input.name}
+    if (imported) {
+      canvas.decodedText=readComposite(canvas)
+      return {original:canvas,imported:input.name}
+    }
+    if (input.type==='image/png' || input.type==='image/webp') {
+      const src=canvas.toDataURL('image/png')
+      if (src.length<2700000) return {src,name:input.name,original:canvas}
+    }
     const ref = document.createElement('canvas')
     ref.width = canvas.width
     ref.height = canvas.height
@@ -737,7 +781,7 @@ for (const input of [photo,byId('qrUpload')]) input.onchange = () => {
 }
 byId('usePhoto').onclick = () => {
   artwork = artwork === generated ? sourcePhoto : generated
-  if (target==='frame') setFrame(artwork)
+  if (target==='frame') setFrame(artwork,artwork.frameInfo?.anchor,artwork.frameInfo?.qrStyle)
   controls()
   update()
 }
@@ -760,7 +804,7 @@ generate.onclick = () => runArt(async () => {
   }).finally(()=>{if (paid) refreshWallet()})
   const data = await response.json().catch(() => ({}))
   if (!response.ok || !data.image) throw Error(data.error || 'Generation failed. Check your AI server.')
-  return {src:data.image,generated:true,anchor:data.anchor}
+  return {src:data.image,generated:true,anchor:data.anchor,qrStyle:data.qrStyle}
 })
 // The mode links target buttons. Prevent the browser scrolling past the account bar.
 const initialMode = location.hash
