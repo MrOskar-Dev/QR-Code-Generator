@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createCanvas,loadImage,Path2D} from '@napi-rs/canvas'
 import {handleArt} from './netlify/functions/art.mjs'
-import {composeArt,findSign,locateSign,manualSign,signPixels} from './art.js'
+import {composeArt,findSign,locateSign,signPixels} from './art.js'
 import {signTheme} from './sign-theme.js'
 import {readComposite,scanArt,verifiedArt} from './scan-art.js'
 
@@ -81,15 +81,6 @@ test('finds high and off-centre cards with light stains or a transparent spot',(
   }
 })
 
-test('manually marked areas stay in bounds when moved and resized',()=>{
-  for (const size of [.05,.25,.99,1.1]) for (const x of [-2,0,2]) {
-    const bounds=manualSign(x,-x,size)
-    const area=signPixels(bounds,bounds,1024)
-    assert.ok(area.size>=100 && area.left>=0 && area.top>=0)
-    assert.ok(area.left+area.size<=1024 && area.top+area.size<=1024)
-  }
-})
-
 test('an imported code keeps its original destination after fitting to an offset card',()=>{
   const frame=createCanvas(720,720)
   const ctx=frame.getContext('2d')
@@ -129,4 +120,47 @@ test('a stronger local version is used only if its scan score improves',()=>{
     assert.equal(canvas.strong,improved)
     assert.equal(calls,a===2?1:2)
   }
+})
+
+test('one prompt keeps placement in the scene and the sleigh inside the local QR',async()=>{
+  for (const location of ['Na koszulce w odbiciu umiesc kod QR','Kod QR ma byc na koszulce','QR should be on the shirt']) {
+    const prompt=location+'. Sam kod QR ma tworzyc wzor sanek Mikolaja.'
+    const {params,result}=await simulate({target:'auto',prompt})
+    assert.ok(result.anchor)
+    assert.ok(params.prompt.includes(location))
+    assert.match(params.prompt,/magenta/)
+    assert.doesNotMatch(params.prompt,/sanek/)
+    assert.equal(signTheme(result.qrStyle).motif,'Sleigh')
+  }
+  const {result}=await simulate({target:'auto',place:true,prompt:'A red balloon'})
+  assert.ok(result.anchor)
+})
+
+test('an off-centre patch accepts two URLs on the same image and stays hidden at reduced scale',()=>{
+  const frame=createCanvas(1024,1024),ctx=frame.getContext('2d')
+  ctx.fillStyle='#374459'
+  ctx.fillRect(0,0,1024,1024)
+  ctx.fillStyle='#ff00ff'
+  ctx.fillRect(650,370,190,190)
+  const b=locateSign(frame,.5,true)
+  assert.ok(Math.abs(b.x-233/1024)<.005 && Math.abs(b.y+47/1024)<.005)
+  const settings={sign:true,position:{x:0,y:0,scale:1},prompt:'sleigh'}
+  for (const value of ['https://makeitqr.com','https://example.org/test']) {
+    const code={value,style:'colour',settings}
+    assert.equal(readComposite(composeArt(frame,b,2048,code,b)),value)
+    const smaller=composeArt(frame,{...b,scale:b.scale*.8},1024,code,b)
+    assert.equal(smaller.getContext('2d').getImageData(652,372,1,1).data[1],255)
+  }
+})
+
+test('a printed imitation with three finder rings can be replaced locally',()=>{
+  const frame=createCanvas(512,512),ctx=frame.getContext('2d')
+  for(const [x,y] of [[275,160],[355,160],[275,240]]) {
+    for(const r of [14,10,6]) {
+      ctx.fillStyle=r===10?'white':'#550011'
+      ctx.fillRect(x-r,y-r,r*2,r*2)
+    }
+  }
+  const b=locateSign(frame,.5,true)
+  assert.ok(b && Math.abs(b.x-59/512)<.01 && Math.abs(b.y+56/512)<.01)
 })

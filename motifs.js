@@ -1,6 +1,7 @@
 // The same vector paths supply the picker icons and the ink-density masks.
 const wing = 'M49 47Q35 17 5 12Q2 39 19 55Q7 78 29 85Q40 89 50 62Z M13 23Q29 28 39 44Q21 42 13 23Z M25 66Q34 55 40 60Q27 82 25 66Z'
 const vectors = {
+  Sleigh:'M4 22Q19 13 30 28L40 43H64Q75 43 79 31L87 35Q83 61 68 65H28L14 31L4 32Z M27 66H36V77H27Z M62 66H71V77H62Z M6 76H78Q92 76 87 62L95 59Q105 85 77 86H14Z',
   Butterfly: '<path fill-rule="evenodd" d="'+wing+'"/><path transform="translate(100 0) scale(-1 1)" fill-rule="evenodd" d="'+wing+'"/><ellipse cx="50" cy="53" rx="4" ry="22"/><path d="M50 38L41 22M50 38L59 22" fill="none" stroke="currentColor" stroke-width="4"/>',
   Moon: 'M70 6A46 46 0 1 0 94 70A39 39 0 0 1 70 6Z',
   Bolt: 'M44 3H80L58 39H87L23 98L40 59H13Z',
@@ -13,6 +14,7 @@ const vectors = {
 const stencils = new Map()
 export function addPictures(picker) {
   for (const [name,vector] of Object.entries(vectors)) {
+    if (name==='Sleigh') continue
     const paths = vector.startsWith('<') ? vector : '<path fill-rule="evenodd" d="'+vector+'"/>'
     const button = document.createElement('button')
     button.type = 'button'

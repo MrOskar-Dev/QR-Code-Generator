@@ -9,6 +9,7 @@ export function signTheme(prompt) {
   const holiday = /\b(?:christmas|xmas|swiatecz\w*|bozonarodzeni\w*|choink\w*)\b/.test(detail) || /\b(?:mikolaj\w*|santa)\b/.test(s)
   const snow = /snowflake|snow flake|platk\w* snieg|sniezyn|snieg|snowy/.test(detail)
   const motifs = [
+    ['Sleigh',/\b(?:sanek|sanki|sanie|sani|saniach|sleigh|sled)\b/],
     ['Tree',/choink|christmas tree|fir tree|pine tree|drzew/],
     ['Flower',/kwiat|flower|floral/], ['Butterfly',/motyl|butterfl/],
     ['Music',/nutk|muzycz|music/], ['Crown',/koron|crown/],

@@ -16,11 +16,7 @@ In Designer, open Illustrated frame and choose a theme. Christmas, Animals, Cars
 
 ## AI QR
 
-Choose Frame to create a blank illustration without entering QR content. Upload a square frame, use the Santa preset or describe a new one. Save the frame as PNG to reuse it after closing the page.
-
-Choose Add QR code to place a code in the frame. Choose a ready-made style, use AI or a photo, or import an existing PNG, JPG or WebP code. Imported codes keep their original destination. When the source decodes locally, the app compares the framed result with that source. This does not check whether the destination is safe. Drag the code and use Scale to adjust its placement. Clear Place QR in my frame to work on the code alone.
-
-Frame and QR prompts and reference images are kept separately for the current session. Each Generate action can incur an API charge. Switching between the two, adjusting placement and exporting are local.
+Enter the destination and describe the design and QR location in a single prompt. The app renders the encoded content locally on the illustration. An existing QR image keeps its original destination. Changing the link, selecting a supported QR style and exporting do not call the image API.
 
 ## Development
 
@@ -63,7 +59,7 @@ Classic, Designer, photo tools and exports stay free. Hosted generation uses one
    | STRIPE_SECRET_KEY | Sandbox secret starting with sk_test_ |
    | STRIPE_WEBHOOK_SECRET | Signing secret for that sandbox endpoint |
 
-4. Open /#credits and sign in by email. Test cancellation first, then pay using the Stripe test card 4242 4242 4242 4242, a future expiry and three test CVC digits. Expect 20 test credits. In AI QR choose Frame, enter a prompt and generate. Expect a sample marked TEST and 19 credits. No OpenAI key is used in sandbox mode. Never enter a real card. If the balance stays unchanged check the Stripe delivery status before retrying.
+4. Open /#credits and sign in by email. Test cancellation first, then pay using the Stripe test card 4242 4242 4242 4242, a future expiry and three test CVC digits. Expect 20 test credits. In AI QR enter a URL and a frame prompt and generate. Expect a sample marked TEST and 19 credits. No OpenAI key is used in sandbox mode. Never enter a real card. If the balance stays unchanged check the Stripe delivery status before retrying.
 5. Checkout and Google open separately. The original tab retains the draft in memory until closed or reloaded. Only signed paid checkout events grant credits. Failed server generations release the hold. An interrupted worker's pending hold expires on the next wallet operation after five minutes. Lost delivery after a successful server response, refunds and disputes need manual reconciliation. Monitor spend and configure provider limits before launch. Live checkout requires a separate production setup with QR_LIVE_PAYMENTS=true, live Stripe credentials, OPENAI_API_KEY, and a verified host timeout. Keep those disabled on the test site.
 
 

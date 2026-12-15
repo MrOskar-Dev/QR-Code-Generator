@@ -1,10 +1,11 @@
 import {verifiedArt,readComposite,scanArt} from './scan-art.js'
+import {frameBrief} from './art-intent.js'
 import {signTheme} from './sign-theme.js'
 import {bindExport} from './export.js'
 import {setupApp} from './install.js'
 import {configureWallet,openWallet,hasCredits,refreshWallet,token} from './wallet.js'
 import { payload, makeSVG, colourWarning } from './qr.js'
-import { encodeArt, composeArt, locateSign, fitToSign, manualSign } from './art.js'
+import { encodeArt, composeArt, locateSign, fitToSign } from './art.js'
 import { designQR, shapes, tile, logoColours, darkInk } from './designer.js'
 import { addPictures } from './motifs.js'
 import { wraps, themes } from './wraps.js'
@@ -69,7 +70,7 @@ fullDesigner.addEventListener('change', arrangeEditor)
 function showPanel(next) {
   const expanded = designer && fullDesigner.matches
   const pages = artistic
-    ? (target !== 'code' || source.value === 'upload' ? [] : source.value === 'art' ? ['content','artwork'] : ['content'])
+    ? (source.value==='upload' ? [] : ['content'])
     : designer ? ['content','style','pattern','frames'] : ['content','style']
   panel = pages.includes(next) ? next : pages[0]
   const pinned = wideEditor.matches && pages.includes('content')
@@ -81,7 +82,7 @@ function showPanel(next) {
     button.setAttribute('aria-pressed', button.dataset.panel === panel)
   }
   byId('contentFields').hidden = !pinned && panel !== 'content'
-  byId('creative').hidden = !(artistic && target === 'frame') && panel !== 'artwork'
+  byId('creative').hidden = !artistic
   byId('standard').hidden = !expanded && panel !== 'style'
   byId('decorations').hidden = !designer
   byId('patternPanel').hidden = !expanded && panel !== 'pattern'
@@ -122,10 +123,9 @@ let motifPosition = originPosition()
 let photoPosition = originPosition()
 let logoPosition = originPosition()
 let signPosition = null, initialSign = null
-let target = '', frameImage = null, importedQR = null
-const drafts = {}
+let frameImage=null, importedQR=null
 const source = byId('qrSource')
-const showingSign = () => artistic && target==='code' && !!initialSign && byId('useFrame').checked
+const showingSign = () => artistic && !!initialSign
 const positionForMode = () => showingSign() ? signPosition : artistic ? photoPosition : designer && motif !== 'None' ? motifPosition : logoPosition
 const motifs = document.querySelectorAll('[data-motif]')
 for (const button of motifs) button.onclick = () => {
@@ -164,7 +164,7 @@ let job = 0
 const endpoint = '/.netlify/functions/art'
 const generate = byId('generate')
 const promptField = byId('prompt')
-const defaultPrompt = promptField.placeholder
+
 const shortcuts = document.querySelectorAll('#quickPrompts button')
 function syncPrompts() {
   const lines = promptField.value.split('\n')
@@ -188,9 +188,10 @@ for (const button of shortcuts) {
     promptField.value = next
     promptField.scrollTop = promptField.scrollHeight
     syncPrompts()
+    controls()
   }
 }
-promptField.addEventListener('input',syncPrompts)
+promptField.addEventListener('input',()=>{syncPrompts();controls()})
 syncPrompts()
 const photo = byId('photo')
 const method = byId('method')
@@ -199,38 +200,12 @@ method.onchange = byId('fit').onchange = () => {
   photoPosition = originPosition()
   update()
 }
-const framed = () => artistic && target==='code' && source.value==='art' && !showingSign() && ['clear','corner'].includes(method.value)
+const framed = () => artistic && source.value==='art' && !showingSign() && ['clear','corner'].includes(method.value)
 
-function chooseTarget(next) {
-  if (busy || target===next) return
-  if (target) drafts[target] = {artwork,reference,sourcePhoto,generated,prompt:promptField.value,name:byId('photoName').textContent}
-  target = next
-  if (next==='code' && !frameImage && !drafts.code) source.value='art'
-  const draft = drafts[next] || {}
-  artwork = draft.artwork || null
-  reference = draft.reference || ''
-  sourcePhoto = draft.sourcePhoto || null
-  generated = draft.generated || null
-  promptField.value = draft.prompt || ''
-  byId('photoName').textContent = draft.name || 'Choose a photo'
-  photo.value = byId('artError').textContent = ''
-  if (target==='code' && initialSign) byId('useFrame').checked=true
-  syncPrompts()
-  controls()
-  update()
-}
-byId('pickFrame').onclick = () => chooseTarget('frame')
-byId('pickCode').onclick = () => chooseTarget('code')
-byId('addCode').onclick = () => {
-  chooseTarget('code')
-  window.scrollTo(0,0)
-}
-function setFrame(image,anchor=.5,qrStyle='') {
+function setFrame(image,bounds,qrStyle='') {
   const picker=byId('signStyle')
-  const last=picker.querySelector('[data-brief]')
-  const selected=last?.selected
-  last?.remove()
-  if (selected) picker.value='plain'
+  picker.querySelector('[data-brief]')?.remove()
+  picker.value='plain'
   const theme=qrStyle && signTheme(qrStyle)
   if (theme) {
     const label=[theme.motif,theme.snow && 'Snowflakes',theme.colour].filter(Boolean).join(' + ')
@@ -238,42 +213,25 @@ function setFrame(image,anchor=.5,qrStyle='') {
     option.dataset.brief='true'
     picker.add(option)
     option.selected=true
-    source.value='style'
-  } else if (qrStyle) {
-    picker.value='plain'
-    source.value='style'
+  } else if (qrStyle && !/plain|classic|standard|klasycz|zwyk/i.test(qrStyle)) {
+    byId('artError').textContent='This motif is unavailable. Choose another QR style below.'
   }
-  frameImage = image
-  initialSign = image ? locateSign(image,anchor) : null
-  signPosition = initialSign && {...initialSign}
+  frameImage=image
+  initialSign=bounds
+  signPosition=bounds && {...bounds}
+  if (source.value!=='upload') source.value=image?'style':'art'
 }
 
 function aiLayout() {
-  const frame = target==='frame', code = target==='code'
-  const upload = code && source.value==='upload'
-  byId('aiStart').hidden = !artistic
-  byId('artError').hidden = !artistic
-  byId('pickFrame').setAttribute('aria-pressed',frame)
-  byId('pickCode').setAttribute('aria-pressed',code)
-  byId('useFrameRow').hidden = !code || !initialSign
-  byId('sourceRow').hidden = !code
-  byId('signStyleRow').hidden = !code || source.value!=='style'
-  byId('qrUploadRow').hidden = !upload
+  byId('aiStart').hidden=!artistic
+  byId('artError').hidden=!artistic
+  byId('sourceRow').hidden=false
+  byId('signStyleRow').hidden=source.value!=='style'
+  byId('qrUploadRow').hidden=source.value!=='upload'
+  byId('qrSource').querySelector('[value="art"]').disabled=!!frameImage
   showPanel(panel)
-  byId('santa').hidden = !frame
-  if (frame) byId('santa').querySelector('img').loading = 'eager'
-  byId('artTitle').textContent = frame ? 'Frame artwork' : 'QR artwork'
-  byId('promptTitle').textContent = frame ? 'Describe your frame' : 'Describe the artwork inside the QR'
-  byId('photoTitle').textContent = frame ? 'Upload a frame or reference' : 'Reference image'
-  byId('frameHelp').hidden = !artistic || !frame || !frameImage
-  byId('addCode').hidden = byId('frameHelp').hidden || !initialSign
-  byId('frameHint').textContent = !initialSign ? 'Select the blank square to add a QR code.'
-    : source.value==='upload' && importedQR || drafts.code?.artwork
-    ? 'Your previous code is ready to use. You can still change it.'
-    : 'Your frame stays here while you design the QR.'
-  download.lastElementChild.textContent = artistic && frame ? 'frame' : showingSign() ? 'framed QR' : 'QR code'
-  byId('result').querySelector('.exports').hidden = artistic
-  download.hidden = artistic && !target
+  download.lastElementChild.textContent=showingSign()?'framed QR':'QR code'
+  byId('result').querySelector('.exports').hidden=artistic
 }
 const styles = document.querySelectorAll('[data-style]')
 const content = () => payload(kind, Object.fromEntries(new FormData(form)))
@@ -318,8 +276,8 @@ function update() {
   current = ''
   byId('variations').hidden = true
   const sign = !!showingSign()
-  preview.classList.toggle('cutout',sign || (artistic && target==='frame'))
-  method.parentElement.hidden = target==='frame'
+  preview.classList.toggle('cutout',sign)
+  method.parentElement.hidden = source.value!=='art'
   const full = sign && signPosition.scale >= initialSign.scale
   byId('dragTip').textContent = full ? 'Maximum fit. Reduce the size to move the QR.' : sign ? 'Drag the QR inside the card.' : 'Drag the image or use the arrow keys.'
   byId('centre').textContent = sign ? 'Reset position' : 'Centre'
@@ -329,13 +287,13 @@ function update() {
   byId('photoTuning').hidden = source.value!=='art' || method.value !== 'clear' || style === 'bold'
   byId('visibilityValue').textContent = byId('visibility').value+'%'
   try {
-    const value = artistic && (target!=='code' || source.value==='upload') ? '' : payload(kind, fields)
+    const value = artistic && source.value==='upload' ? '' : payload(kind, fields)
     if (kind==='social') byId('socialLink').textContent = value
     if (artistic) {
       const upload = source.value==='upload', art = source.value==='art'
-      const available = target==='code' && (upload ? !!importedQR : !art || !!artwork)
+      const available = upload ? !!importedQR : !art || !!artwork
       const modules=value ? encodeArt(value).modules.size : 33
-      if (available || (frameImage && (sign || target==='frame'))) {
+      if (available) {
         const settings = {
           mode:method.value, sign:!art, prompt:byId('signStyle').value,
           position:art ? photoPosition : originPosition(),
@@ -344,25 +302,24 @@ function update() {
           detail:byId('detail').value, balance:byId('balance').value, invert:byId('invert').checked
         }
         const layer = upload ? {upload:importedQR} : {value:value || 'https://example.com/',image:art ? artwork : null,style,settings}
-        const blank = target==='frame'
-        const frame=blank || sign ? frameImage : null
+        const frame=sign ? frameImage : null
         const pos=signPosition, bounds=initialSign
         const render = (width,strong=false) => {
           const code=strong ? {...layer,style:'bold',settings:{...settings,safeMargin:true}} : layer
-          return composeArt(frame,pos,width,available ? code : null,bounds)
+          return composeArt(frame,pos,width,code,bounds)
         }
         // Small cards still need several pixels per module in the preview.
         const previewWidth=sign && available && !upload && !art
           ? Math.min(exportSize,Math.max(1024,Math.ceil((Math.max(33,modules)+2)*4.1/pos.scale)))
           : 1024
         preview.src = render(previewWidth).toDataURL('image/png')
-        if (blank || (available && (value || upload))) current = render
-        preview.alt = !available ? 'Frame without QR' : current ? 'Your QR code' : 'Sample QR code'
+        if (value || upload) current = render
+        preview.alt = current ? 'Your QR code' : 'Sample QR code'
         preview.hidden = false
-        byId('variations').hidden = !available || upload
-        status.textContent = !available ? 'Frame' : upload ? 'Imported' : value ? 'Pixel check' : 'Sample'
+        byId('variations').hidden = upload
+        status.textContent = upload ? 'Imported' : value ? 'Pixel check' : 'Sample'
         const expected=upload ? importedQR?.decodedText : value
-        if (available && expected) {
+        if (expected) {
           status.textContent='Checking scan'
           byId('scanStatus').textContent='Checking the final PNG.'
           current = function checkedExport(width) {
@@ -388,10 +345,10 @@ function update() {
             }
             return verifiedArt(strong=>render(width,strong),expected,report)
           }
-        } else if (available && upload) byId('scanStatus').textContent='Imported QR. Check the destination with your phone.'
+        } else if (upload) byId('scanStatus').textContent='Imported QR. Check the destination with your phone.'
       } else {
         preview.hidden = true
-        byId('empty').textContent = !target ? 'Choose Frame or QR code to start' : target==='frame' ? 'Generate or upload a frame' : upload ? 'Choose a QR image' : 'Choose a photo or generate artwork'
+        byId('empty').textContent = upload ? 'Choose a QR image' : 'Choose a photo or generate artwork'
         status.textContent = 'Waiting'
       }
     } else {
@@ -425,7 +382,7 @@ function update() {
   }
   byId('empty').hidden = !preview.hidden
   const hasCode = source.value==='upload' ? !!importedQR : source.value==='style' || !!artwork
-  const movable = sign ? hasCode : !preview.hidden && (artistic ? target==='code' && source.value==='art' && !!artwork : picture || !!logo)
+  const movable = sign ? hasCode : !preview.hidden && (artistic ? source.value==='art' && !!artwork : picture || !!logo)
   byId('hint').textContent = artistic && !hasCode ? 'Choose a QR image.' :
     kind === 'link' && !fields.url ? 'Sample only. Enter a website address to download your QR.' : 'Add content to download.'
   byId('placement').hidden = !movable
@@ -440,7 +397,7 @@ function update() {
   byId('hint').hidden = !!current || preview.hidden
   byId('adjust').hidden = !movable && !designer && byId('variations').hidden
   byId('adjust').querySelector('summary').textContent = designer ? (movable ? 'Position & pattern' : 'Pattern settings') : artistic ? 'Adjust QR' : 'Logo position'
-  const prefix = artistic ? target==='frame' ? 'frame' : showingSign() ? 'framed-qr' : 'qr-art' : 'qrcode'
+  const prefix = artistic ? showingSign() ? 'framed-qr' : 'qr-art' : 'qrcode'
   syncExport(artistic && busy ? null : current, byId('format').value.toLowerCase(),prefix)
   status.classList.toggle('live', Boolean(current))
   if (artistic && busy) status.textContent = 'Working…'
@@ -457,7 +414,10 @@ form.onsubmit = event => event.preventDefault()
 form.oninput = event => {
   if (event.target===kindPicker) return
   if (event.target.name==='wrapper') extras = {}
-  if (event.target===source) byId('artError').textContent=''
+  if (event.target===source) {
+    byId('artError').textContent=''
+    controls()
+  }
   if (event.target !== file && event.target !== frameTheme && !event.target.closest('#creative')) update()
 }
 
@@ -505,9 +465,6 @@ function showPalette(canvas) {
   }
 }
 form.onreset = () => queueMicrotask(() => {
-  target = ''
-  delete drafts.frame
-  delete drafts.code
   setFrame(null)
   importedQR = null
   byId('qrFilename').textContent = 'Choose QR image'
@@ -584,14 +541,20 @@ function chooseStyle(next) {
 }
 styles.forEach(el => el.onclick = () => chooseStyle(el.dataset.style))
 
+function localStyle() {
+  if (!frameImage || source.value==='upload') return ''
+  const {scene,style}=frameBrief(promptField.value.trim())
+  if (scene && scene!==frameImage.frameInfo.scene) return ''
+  return style && (!scene || style!==frameImage.frameInfo.qrStyle) ? style : ''
+}
+
 function controls() {
-  for (const id of ['pickFrame','pickCode','addCode','qrSource','qrUpload','markArea']) byId(id).disabled = busy
+  for (const id of ['qrSource','qrUpload','signStyle']) byId(id).disabled = busy
   byId('santa').disabled = busy
   for (const button of shortcuts) button.disabled = busy
-  generate.disabled = busy || !ready
-  generate.lastChild.textContent = busy ? 'Working...' : target==='frame' ? 'Generate frame' : 'Generate QR artwork'
-  if (paid && !busy) generate.lastChild.textContent += ' · 1 credit'
-  promptField.placeholder = target==='frame' ? 'A fox holding a blank card, Japanese ink style' : defaultPrompt
+  const local=localStyle()
+  generate.disabled=busy || (!ready && !local)
+  generate.lastChild.textContent=busy?'Working...':local?'Apply QR style':paid?'Generate with AI (1 credit)':'Generate with AI'
   byId('usePhoto').hidden = !reference || !generated
   byId('usePhoto').textContent = artwork === generated ? 'Show original' : 'Show AI result'
   byId('usePhoto').disabled = busy
@@ -666,15 +629,16 @@ const motifsAI = [
   'Side profile of a vintage racing car, deep red and black, screen print style.'
 ]
 byId('inspire').onclick = () => {
-  const list = target==='frame' ? ideas.slice(0,3) : method.value === 'shape' ? motifsAI : ideas.slice(3)
+  const list = method.value === 'shape' ? motifsAI : ideas
   promptField.value = list[idea++ % list.length]
   syncPrompts()
+  controls()
   if (showingSign()) update()
 }
 
 function clearArt() {
-  if (target==='frame') setFrame(null)
-  else photoPosition = originPosition()
+  setFrame(null,null)
+  photoPosition = originPosition()
   job++
   busy = false
   artwork = null
@@ -714,21 +678,15 @@ async function runArt(task) {
       byId('qrFilename').textContent = result.imported
       return
     }
-    if (target==='frame') {
-      setFrame(image,result.anchor || .5,result.qrStyle)
-      if (result.generated) {
-        image.frameInfo={anchor:result.anchor,qrStyle:result.qrStyle}
-        if (result.qrStyle && !signTheme(result.qrStyle) && !/plain|classic|standard|klasycz|zwyk/i.test(result.qrStyle))
-          byId('artError').textContent='This QR style is not available as a preset. Choose a style or use AI or a photo inside the QR.'
-      }
-      if (result.preset) {
-        source.value='style'
-        byId('signStyle').value = 'christmas tree and snowflakes'
-      }
-    }
+    const bounds=result.anchor || result.name ? locateSign(image,result.anchor || .5,!result.preset) : null
+    if (result.anchor && !bounds)
+      throw Error('Could not locate a safe QR position. Your previous design is still available. Try a larger, front-facing QR area.')
+    const qrStyle=result.preset?'christmas tree and snowflakes':result.qrStyle
+    image.frameInfo={bounds,qrStyle,scene:result.scene}
+    setFrame(bounds?image:null,bounds,qrStyle)
     if (result.name) {
       generated = null
-      if (target==='code') photoPosition = originPosition()
+      photoPosition = originPosition()
       sourcePhoto = result.original
       reference = result.src
       artwork = sourcePhoto
@@ -785,15 +743,25 @@ for (const input of [photo,byId('qrUpload')]) input.onchange = () => {
 }
 byId('usePhoto').onclick = () => {
   artwork = artwork === generated ? sourcePhoto : generated
-  if (target==='frame') setFrame(artwork,artwork.frameInfo?.anchor,artwork.frameInfo?.qrStyle)
+  const {bounds,qrStyle}=artwork.frameInfo
+  setFrame(bounds?artwork:null,bounds,qrStyle)
   controls()
   update()
 }
 generate.onclick = () => runArt(async () => {
   const prompt = promptField.value.trim()
-  if (target==='code') {
-    if (!content()) throw Error('Enter the content for your QR code first.')
-    encodeArt(content())
+  const local=localStyle()
+  if (local) {
+    frameImage.frameInfo.qrStyle=local
+    setFrame(frameImage,initialSign,local)
+    return null
+  }
+  if (source.value==='upload') {
+    if (!importedQR) throw Error('Choose a QR image first.')
+  } else {
+    // Let users finish the illustration first. A sample cannot be exported.
+    const value=content()
+    if (value) encodeArt(value)
   }
   if (!prompt) throw Error('Describe the artwork first.')
   if (paid && !hasCredits()) { openWallet(); return null }
@@ -803,12 +771,12 @@ generate.onclick = () => runArt(async () => {
     headers['x-generation-id'] = crypto.randomUUID()
   }
   const response = await fetch(endpoint, {
-    method:'POST', headers, body:JSON.stringify({prompt, image:reference, mode:method.value,target}),
+    method:'POST', headers, body:JSON.stringify({prompt, image:reference, mode:method.value,target:'auto',place:source.value==='upload'}),
     signal:AbortSignal.timeout(130000)
   }).finally(()=>{if (paid) refreshWallet()})
   const data = await response.json().catch(() => ({}))
   if (!response.ok || !data.image) throw Error(data.error || 'Generation failed. Check your AI server.')
-  return {src:data.image,generated:true,anchor:data.anchor,qrStyle:data.qrStyle}
+  return {src:data.image,generated:true,anchor:data.anchor,qrStyle:data.qrStyle,scene:frameBrief(prompt).scene}
 })
 // The mode links target buttons. Prevent the browser scrolling past the account bar.
 const initialMode = location.hash
@@ -816,7 +784,7 @@ if (['#art','#designer','#santa'].includes(initialMode)) {
   window.addEventListener('load',()=>requestAnimationFrame(()=>window.scrollTo(0,0)),{once:true})
 }
 if (initialMode === '#art' || initialMode === '#santa' || /[?&](login|checkout)=/.test(location.search)) switchMode(true)
-if (location.hash === '#santa') { chooseTarget('frame'); byId('santa').click() }
+if (location.hash === '#santa') byId('santa').click()
 if (location.hash === '#designer') switchMode(false,true)
 
 
@@ -857,66 +825,12 @@ form.addEventListener('reset',()=>{ brief.value = '' })
 byId('help').onclick = () => byId('guide').showModal()
 byId('zoom').onclick = () => {
   byId('largeQR').src = preview.src
-  byId('scanNote').textContent = artistic && target==='frame' ? 'Blank frame. Add your QR code when ready.' : current ? 'Check the result with your phone before printing.' : 'Sample only. Enter your own content to replace it.'
+  byId('scanNote').textContent = current ? 'Check the result with your phone before printing.' : 'Sample only. Enter your own content to replace it.'
   byId('viewer').showModal()
 }
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.querySelector('button').onclick = () => dialog.close()
   dialog.onclose = () => byId('largeQR').removeAttribute('src')
-}
-
-const areaDialog=byId('areaDialog'), areaSurface=byId('areaSurface'), areaSize=byId('areaSize')
-let selection, grab
-function drawArea(x,y,scale) {
-  selection=manualSign(x,y,scale)
-  areaSize.value=selection.scale*100
-  Object.assign(byId('areaBox').style,{
-    left:(selection.x+.5)*100+'%',top:(selection.y+.5)*100+'%',width:selection.scale*100+'%'
-  })
-}
-byId('markArea').onclick=()=>{
-  const start=initialSign || {x:0,y:0,scale:.4}
-  byId('areaImage').src=preview.src
-  drawArea(start.x,start.y,start.scale)
-  areaDialog.showModal()
-  areaSurface.focus()
-}
-areaDialog.addEventListener('close',()=>{
-  grab=null
-  byId('areaImage').removeAttribute('src')
-})
-function areaPoint(event) {
-  const rect=areaSurface.getBoundingClientRect()
-  return {x:(event.clientX-rect.left)/rect.width-.5,y:(event.clientY-rect.top)/rect.height-.5}
-}
-areaSurface.onpointerdown=event=>{
-  if (!event.isPrimary || event.button!==0) return
-  areaSurface.setPointerCapture(event.pointerId)
-  const {x,y}=areaPoint(event)
-  const inside=Math.max(Math.abs(x-selection.x),Math.abs(y-selection.y))<=selection.scale/2
-  grab={id:event.pointerId,x:inside?x-selection.x:0,y:inside?y-selection.y:0}
-  if (!inside) drawArea(x,y,selection.scale)
-}
-areaSurface.onpointermove=event=>{
-  if (grab?.id!==event.pointerId) return
-  const {x,y}=areaPoint(event)
-  drawArea(x-grab.x,y-grab.y,selection.scale)
-}
-areaSurface.onlostpointercapture=()=>{grab=null}
-areaSurface.onkeydown=event=>{
-  const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[event.key]
-  if (!step) return
-  event.preventDefault()
-  const delta=event.shiftKey ? .025 : .0025
-  drawArea(selection.x+delta*step[0],selection.y+delta*step[1],selection.scale)
-}
-areaSize.oninput=()=>drawArea(selection.x,selection.y,Number(areaSize.value)/100)
-byId('acceptArea').onclick=()=>{
-  initialSign={...selection}
-  signPosition={...selection}
-  areaDialog.close()
-  update()
-  byId('addCode').focus()
 }
 
 const waves = byId('waves')

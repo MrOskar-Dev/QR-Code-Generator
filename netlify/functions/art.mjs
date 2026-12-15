@@ -1,4 +1,4 @@
-import {fold, frameBrief} from '../../art-intent.js'
+import {fold, frameBrief, placedQR} from '../../art-intent.js'
 import {config,services,paidGeneration} from '../lib/credits.mjs'
 
 
@@ -93,15 +93,18 @@ export async function handleArt(request, env, send = fetch) {
   // An explicit selection wins over words like "frame" in the artwork prompt.
   const anchor = input.target === 'code' ? null : input.target === 'frame'
     ? frameAnchor(prompt) || (/hold|trzym|pysku|niesie/i.test(prompt) ? .63 : .5)
-    : frameAnchor(prompt)
+    : frameAnchor(input.target==='auto' ? frameBrief(prompt).scene : prompt) ||
+      (input.target==='auto' && (input.place || placedQR(prompt)) ? .5 : null)
   const brief = frameBrief(prompt)
   const transparent = brief.cutout || (!!anchor && !brief.backdrop)
-  const layout = anchor ? 'Create a square illustration for this brief: '+brief.scene+
+  const layout = anchor ? 'Create a square illustration for this brief: '+(brief.scene || 'A simple decorative frame')+
     '\nFollow the requested pose, position of the frame relative to the subject, and exact number of hands in contact with it. If held with one hand, keep the other hand free. Adjust framing and subject scale to fit the entire sign and the requested pose inside the picture. '+
-    'The sign or framed card itself must contain a large, fully opaque, pure white EMPTY square. Software will insert the QR later. Keep this square front-facing and axis aligned, with a contrasting rim outside it. Keep fingers and decorations on the outer rim only. No shadows, gradients, text, transparency or marks inside the white square. '+
+    (input.target==='auto'
+      ? 'At the exact intended QR location, including on clothing or in a reflection if requested, paint ONE solid opaque bright magenta (#ff00ff) square as a temporary placeholder. Use at least 15% of the canvas width. Keep all its edges horizontal and vertical. Do not paint any QR pattern, symbols, texture or text in it. Do not add a separate sign unless requested. Use this colour nowhere else. Software replaces this square with the functional QR. '
+      : 'The sign or framed card itself must contain a large, fully opaque, pure white EMPTY square. Software will insert the QR later. Keep this square front-facing and axis aligned, with a contrasting rim outside it. Keep fingers and decorations on the outer rim only. No shadows, gradients, text, transparency or marks inside the white square. ')+
     (image ? 'Preserve the identity and appearance of the reference subject. Change the original pose as needed to follow the brief.' : '') : ''
   const guidance = transparent ? direction.replace('on pure white','on a transparent background') : direction
-  const illustration = anchor && transparent ? layout+'\nIsolate the complete subject and card as a single cutout on a truly transparent alpha background. Keep the white card, fur, and all interior white details opaque. No scenery, floor, drop shadow, outside snow, simulated checkerboard or background fill.' : layout
+  const illustration = anchor && transparent ? layout+'\nIsolate the complete subject as a single cutout on a truly transparent alpha background. Keep the QR placeholder and interior white details opaque. No scenery, floor, drop shadow, simulated checkerboard or background fill.' : layout
   const params = {
     model: imageModel(env),
     prompt: illustration || (image ? prompt : guidance + prompt),

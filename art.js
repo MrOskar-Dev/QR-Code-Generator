@@ -1,3 +1,4 @@
+import {findPatch,findPrintedArea} from './placement.js'
 import QRCode from 'qrcode'
 import { drawThemedCode, signTheme } from './sign-theme.js'
 import Mask from 'qrcode/lib/core/mask-pattern.js'
@@ -138,19 +139,18 @@ export function findSign(pixels,n,anchor=.5) {
   return best
 }
 
-export function manualSign(x,y,scale) {
-  const size=Math.max(.1,Math.min(1,scale))
-  const limit=(1-size)/2
-  const clamp=v=>Math.max(-limit,Math.min(limit,v))
-  return {x:clamp(x),y:clamp(y),scale:size}
-}
-
-export function locateSign(image,anchor) {
+export function locateSign(image,anchor,auto=false) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 320
+  const n=auto?512:320
+  canvas.width = canvas.height = n
   const ctx = canvas.getContext('2d')
-  ctx.drawImage(image,0,0,320,320)
-  return findSign(ctx.getImageData(0,0,320,320).data,320,anchor)
+  ctx.drawImage(image,0,0,n,n)
+  const pixels=ctx.getImageData(0,0,n,n).data
+  if (auto) {
+    const patch=findPatch(pixels,n) || findPrintedArea(pixels,n)
+    if (patch) return patch
+  }
+  return findSign(pixels,n,anchor)
 }
 
 // The detected square is the boundary for the whole QR, including its quiet zone.
@@ -216,6 +216,11 @@ export function composeArt(frame,position,width,code,bounds) {
   ctx.imageSmoothingQuality = 'high'
   if (frame) ctx.drawImage(frame,0,0,width,width)
   if (code) {
+    if (frame) {
+      const area=signPixels(bounds,bounds,width)
+      ctx.fillStyle='white'
+      ctx.fillRect(area.left,area.top,area.size,area.size)
+    }
     const {left,top,size} = frame ? signPixels(bounds,position,width) : {left:0,top:0,size:width}
     let layer = code.upload
     if (layer) {

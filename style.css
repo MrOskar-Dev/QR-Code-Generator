@@ -278,27 +278,8 @@ body:has(dialog[open]){overflow:hidden}
 #wrappers svg{width:min(94%,72px)}
 @media(max-width:520px),(min-width:801px) and (max-width:990px){#wrappers{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}#wrappers label{font-size:11px}}
 @media(max-width:400px){#wrappers{grid-template-columns:repeat(3,minmax(0,1fr))}#wrappers label{font-size:12px}}
-.aiChoices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
-.aiChoices button{display:grid;grid-template-columns:auto 1fr;gap:6px 9px;text-align:left;justify-items:start;border:1px solid var(--line);padding:16px;border-radius:14px;font-size:16px}
-.aiChoices button:is(:hover,[aria-pressed=true]){background:var(--tint);color:var(--accent);border-color:var(--accent)}
-.aiChoices small{grid-column:1/-1;font-weight:400;color:var(--muted);font-size:13px}
-#useFrameRow{margin:16px 0;color:var(--accent);cursor:pointer}
-#aiStart label+label{margin-top:12px}
-#addCode{height:48px;background:var(--primary);border-radius:11px;width:100%;color:white}
-#frameHelp{display:block;margin:8px 0 16px;text-align:center}
-#markArea{display:inline-flex;min-height:32px;text-decoration:underline;color:var(--accent)}
-#areaDialog{padding:16px;max-height:95dvh;overflow:auto}
-#areaInfo{margin-top:6px;font-size:14px}
-#areaSurface{position:relative;width:min(100%,52dvh);aspect-ratio:1;margin:12px auto;overflow:hidden;background:var(--tint);touch-action:none;cursor:crosshair;user-select:none}
-#areaSurface:focus-visible{outline:3px solid var(--accent)}
-#areaSurface>*{position:absolute;pointer-events:none}
-#areaImage{inset:0;width:100%;height:100%}
-#areaBox{aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid white;outline:2px solid var(--primary);box-shadow:0 0 0 100vmax #10082580;background:#7700df18}
-#areaSize{width:100%;height:36px;padding:0;accent-color:var(--primary)}
-#acceptArea{width:100%;height:44px;color:white;background:var(--primary)}
 #qrUploadRow small{font-weight:400}
 #qrUploadRow b{overflow-wrap:anywhere}
-@media(max-width:480px){.aiChoices button{padding:12px 9px;font-size:14px}.aiChoices small{font-size:12px}}
 
 /* Compact workspace */
 main{padding-top:24px}
@@ -310,16 +291,13 @@ main{padding-top:24px}
 #panels button{flex:1;min-height:40px;border-radius:9px;color:var(--muted)}
 #panels button[aria-pressed=true]{color:var(--accent);background:var(--panel);box-shadow:0 1px 5px #142e6124}
 #panels button:hover{color:var(--accent)}
-.typePicker,#aiStart:not([hidden]):has(button[aria-pressed=true]){margin-bottom:14px}
+.typePicker,#aiStart:not([hidden]){margin-bottom:14px}
 #pack{margin:0}
 #pack legend{display:none}
 #adjust,.advanced{border-block:1px solid var(--line)}
 #adjust{margin-bottom:14px}
 #adjust summary,.advanced>summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:600;padding:12px 0}
 #adjust[open] summary{margin-bottom:8px}
-#aiStart:has(button[aria-pressed=true]) :is(h2,small:not(#qrUploadRow *)){display:none}
-.aiChoices:has(button[aria-pressed=true]){margin:0 0 10px}
-.aiChoices:has(button[aria-pressed=true]) button{padding:10px;display:flex}
 #result{min-width:0}
 #editor{min-width:0}
 @media(max-width:800px){
@@ -372,7 +350,6 @@ main{padding-top:24px}
   #quickPrompts{gap:4px;margin:8px 0}
   #quickPrompts button{font-size:12px;gap:3px;padding:8px 6px}
   #quickPrompts button:before{display:none}
-  .aiChoices{margin-bottom:0}
   #wrappers{grid-template-columns:repeat(5,minmax(0,1fr))}
   #wrappers label{text-align:center;overflow-wrap:anywhere;font-size:11px}
 }
@@ -390,7 +367,6 @@ main{padding-top:24px}
   #result{--space:445px;--side:clamp(216px,100dvh - var(--space),560px)}
   #result:has(#adjust:not([hidden])){--space:500px}
   #result:has(#adjust[open]:not([hidden])){--space:560px}
-  #result:has(#addCode:not([hidden])){--space:430px}
   #result .stage{height:min(calc(var(--side) + 40px),44vw)}
   #result #preview{width:min(var(--side),92%,40vw)}
   #gallery{margin-top:20px}
@@ -405,7 +381,6 @@ main{padding-top:24px}
   #contentFields:has(:is(#link,#phone,#location,#reviews):not([hidden])) .typePicker{margin:0}
   #panels,#creative:not([hidden]){margin-top:20px}
   #aiStart:has(#signStyleRow:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  #aiStart:has(#signStyleRow:not([hidden])) :is(.aiChoices,#useFrameRow){grid-column:1/-1;margin:0}
   #aiStart:has(#signStyleRow:not([hidden])) label{margin:0}
   #pack .frameMenu{margin-top:0}
   #wrappers svg{width:min(94%,clamp(64px,11vh,92px))}
@@ -459,19 +434,18 @@ main{padding-top:24px}
   #wifi label:first-child,#email label:last-child,#socialLink{grid-column:1/-1}
   :is(#sms,#whatsapp) textarea{height:46px}
   #aiStart:has(#sourceRow:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
-  #aiStart:has(#sourceRow:not([hidden])) .aiChoices{margin:0}
   #aiStart:has(#sourceRow:not([hidden])) label{margin:0}
   #qrUploadRow{grid-column:1/-1}
   #creative:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;align-items:center}
   #creative>*{grid-column:1/-1;min-width:0}
   #creative .heading{grid-column:1;margin:0}
-  #creative #santa,#creative label:has(#method){grid-column:2;margin:0}
+  #creative #santa{grid-column:2;margin:0}
+  #creative label:has(#method){margin:0}
   #creative #santa{padding:6px 10px}
   #santa img{width:40px;height:40px}
   #creative label+label,#quickPrompts,#availability{margin:0}
   #creative .upload{height:60px}
   #creative .heading{flex-wrap:wrap}
-  #aiStart:not([hidden]):has(button[aria-pressed=true]){margin-block:0 10px}
   #creative:not([hidden]){margin:12px 0 0}
   #result:has(#adjust[open]:not([hidden])){--space:590px}
 }
@@ -521,15 +495,13 @@ main{padding-top:24px}
   #result .saveRow{grid-column:2;grid-row:2;grid-template-columns:1fr;align-self:center}
   #result #adjust{grid-column:1/-1;grid-row:4;margin:0;border:0}
   #result #adjust summary{padding:6px 0}
-  #result #hint,#result #exportError,#result #frameHelp,#result #addCode{grid-column:1/-1;margin:0}
+  #result #hint,#result #exportError{grid-column:1/-1;margin:0}
   #result #exportError:empty{display:none}
   #result #hint{grid-column:2;grid-row:3;font-size:12px;line-height:1.2}
   #aiStart:has(#signStyleRow:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  #aiStart:has(#signStyleRow:not([hidden])) :is(.aiChoices,#useFrameRow){grid-column:1/-1;margin:0}
   #aiStart:has(#signStyleRow:not([hidden])) label{margin:0}
   #aiStart:has(#signStyleRow:not([hidden])) select{padding-inline:4px}
   #result:not(:has(#preview[hidden])){row-gap:5px}
-  #result #addCode{height:42px}
   #result #download svg{display:none}
   #editor .pair{gap:8px}
   #editor .advanced>summary{padding-block:8px}
@@ -548,7 +520,6 @@ main{padding-top:24px}
   #editor .colour{padding:0 6px;gap:5px}
   #editor #designOptions .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
   #editor #designOptions select{padding-inline:4px}
-  #editor #aiStart:has(button[aria-pressed=true]){margin-bottom:8px}
   #aiStart label+label,#creative label+label{margin-top:8px}
   #availability{margin:8px 0}
   #artTitle{font-size:16px}
@@ -568,7 +539,6 @@ main{padding-top:24px}
   #editor{padding:10px}
   #result{padding:8px}
   #editor :is(select,.colour){height:42px;margin-top:4px}
-  #editor .aiChoices:has(button[aria-pressed=true]) button{padding:7px}
   #editor #creative .heading{margin-bottom:0}
   #editor #prompt{height:54px;padding-block:5px}
   #editor #generate{height:42px}

@@ -51,18 +51,12 @@
     <div class="editColumn">
     <form id="editor" novalidate>
       <div id="aiStart" hidden>
-        <h2>What would you like to create?</h2>
-        <div class="aiChoices">
-          <button type="button" id="pickFrame"><i data-icon="brush"></i>Frame<small>Illustrate a space for a QR</small></button>
-          <button type="button" id="pickCode"><i data-icon="qr"></i>QR code<small>Create or import a code</small></button>
-        </div>
-        <label id="useFrameRow" class="check" hidden><input type="checkbox" id="useFrame">Place QR in my frame</label>
         <label id="sourceRow" hidden>QR source<select id="qrSource">
           <option value="style">Ready-made style</option>
-          <option value="art">AI or photo</option>
+          <option value="art" selected>AI or photo</option>
           <option value="upload">Existing QR image</option>
         </select></label>
-        <label id="signStyleRow" hidden>QR style<select id="signStyle"><option value="plain">Classic</option><option value="christmas tree and snowflakes">Christmas tree &amp; snowflakes</option><option value="snowflakes">Snowflakes</option><option value="flower">Flowers</option><option value="butterfly">Butterfly</option><option value="music">Music</option><option value="crown">Crown</option><option value="moon">Moon</option></select></label>
+        <label id="signStyleRow" hidden>QR style<select id="signStyle"><option value="plain">Classic</option><option value="christmas tree and snowflakes">Christmas tree &amp; snowflakes</option><option value="sleigh">Santa’s sleigh</option><option value="snowflakes">Snowflakes</option><option value="flower">Flowers</option><option value="butterfly">Butterfly</option><option value="music">Music</option><option value="crown">Crown</option><option value="moon">Moon</option></select></label>
         <label id="qrUploadRow" class="logo" hidden>Existing QR code
           <span class="upload"><i data-icon="upload"></i><b id="qrFilename">Choose QR image</b><small>PNG, JPG or WebP, up to 8 MB</small>
           <input type="file" id="qrUpload" accept="image/png,image/jpeg,image/webp"></span>
@@ -181,10 +175,10 @@
       </div>
       </div>
       <div id="creative" hidden>
-        <div class="heading"><h2 id="artTitle">Artwork</h2><button type="button" id="inspire">Try an idea</button></div>
+        <div class="heading"><h2 id="artTitle">AI design</h2><button type="button" id="inspire">Try an idea</button></div>
         <button type="button" id="santa"><img alt="" loading="lazy" decoding="async" src="./santa.png"><span>Use Santa frame<small>Transparent PNG · Free preset</small></span></button>
         <label>Design method<select id="method"><option value="clear">Clear photo</option><option value="corner">Photo + corner QR</option><option value="shape">Shape the QR dots</option><option value="photo">Blend with a photo</option></select></label>
-        <label><span id="promptTitle">Describe your design</span><textarea id="prompt" maxlength="1600" rows="2" placeholder="A red fox in Japanese ink style"></textarea></label>
+        <label><span id="promptTitle">Describe your design</span><textarea id="prompt" maxlength="1600" rows="2" placeholder="A man holding a mirror. Place the QR on his shirt in the reflection."></textarea></label>
         <div id="quickPrompts" role="group" aria-label="Add or remove prompt instructions">
           <button type="button" data-prompt="Remove the background.">Remove background</button>
           <button type="button" data-prompt="Turn the subject into a solid silhouette.">Silhouette</button>
@@ -210,8 +204,6 @@
     <section id="result" tabindex="-1">
       <div class="heading"><h2>Preview</h2><span id="status" aria-live="polite">Sample</span><button id="zoom" title="Expand preview" aria-label="Expand preview"><i data-icon="expand"></i></button></div>
       <div class="stage"><svg id="waves" aria-hidden="true" viewBox="0 0 520 330" preserveAspectRatio="none"></svg><img id="preview" alt="Sample QR code"><span id="empty" hidden>Check your settings</span></div>
-      <button type="button" id="addCode" hidden>Add QR code</button>
-      <small id="frameHelp" hidden><span id="frameHint"></span> <button type="button" id="markArea">Set QR area</button></small>
       <details id="adjust"><summary>Adjust QR</summary>
       <div id="placement" hidden>
         <div id="cropOptions" hidden>
@@ -265,17 +257,6 @@
     <span id="offlineStatus" role="status" hidden>Offline · Classic and Designer available. AI requires internet.</span>
   </footer>
 </main>
-<dialog id="areaDialog" aria-labelledby="areaTitle">
-  <div class="heading"><h2 id="areaTitle">Set QR area</h2><button type="button" aria-label="Cancel"><i data-icon="close"></i></button></div>
-  <p id="areaInfo">Tap or drag to position the square. Use the slider to fit it inside the frame.</p>
-  <div id="areaSurface" tabindex="0" aria-label="QR position. Use arrow keys to move." aria-describedby="areaInfo">
-    <img id="areaImage" alt="" draggable="false">
-    <span id="areaBox"></span>
-  </div>
-  <label for="areaSize">QR area size</label>
-  <input type="range" id="areaSize" min="10" max="100" step="0.1">
-  <button type="button" id="acceptArea">Use this area</button>
-</dialog>
 <dialog id="saveDialog" aria-labelledby="saveTitle">
   <div class="heading"><h2 id="saveTitle">Save your design</h2><button type="button" aria-label="Close download"><i data-icon="close"></i></button></div>
   <img id="savePreview" hidden alt="Your finished design">
@@ -325,7 +306,7 @@
   <p id="installHelp" hidden></p>
   <p>Choose a content type and fill in the fields. Use Style for colours and Designer for patterns and frames. The sample switches to your code automatically.</p>
   <p><b>Classic</b> lets you choose colours and add a logo. Use <b>Designer</b> for patterns, shapes and gradients. Pick Plain to customise individual dots.</p>
-  <p><b>AI QR</b> lets you start with a frame or a QR code. Choose Frame, then Add QR code to combine them. Turn off Place QR in my frame to edit the code alone. Save the frame as a PNG to reuse it after closing the page.</p>
+  <p>In <b>AI QR</b>, describe where the QR should appear. Enter your link before or after generating the artwork. You can change the link or choose a different QR style without generating the illustration again. An uploaded QR image keeps its original destination.</p>
   <p>Online AI generation costs one credit per image. The local launcher uses your own API key. Each generation sends the current prompt and optional reference photo to OpenAI and may incur charges. Existing QR images stay on your device.</p>
   <p>Expand the preview to test with a phone before printing. Anyone who scans a Wi-Fi code can read its password.</p>
 </dialog>
