@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createCanvas,loadImage,Path2D} from '@napi-rs/canvas'
 import {handleArt} from './netlify/functions/art.mjs'
-import {composeArt,findSign,locateSign} from './art.js'
+import {composeArt,findSign,locateSign,manualSign,signPixels} from './art.js'
 import {signTheme} from './sign-theme.js'
 import {readComposite,scanArt,verifiedArt} from './scan-art.js'
 
@@ -51,6 +51,43 @@ test('cutout edits preserve PNG input and ask for alpha, including Polish prompt
 
 test('an empty white backdrop is not a card',()=>{
   assert.equal(findSign(new Uint8ClampedArray(320*320*4).fill(255),320,.5),null)
+})
+
+test('the photo brief controls pose and hands without a contradictory template',async()=>{
+  const image=createCanvas(8,8).toDataURL('image/png')
+  const prompt='jako ramke zrob osobe ze zdjecia trzymajaca jedna reka nad glowa kartke w zlotej oprawie. w tej oprawie umiesc kod qr w stylu swiatecznym'
+  const {params,result}=await simulate({target:'frame',prompt,image})
+  assert.match(params.prompt,/jedna reka nad glowa kartke w zlotej oprawie/)
+  assert.doesNotMatch(params.prompt,/face above|centered horizontally|\d+%|swiatecznym|w tej oprawie umiesc/i)
+  assert.equal(signTheme(result.qrStyle).motif,'Tree')
+  const side=await simulate({target:'frame',prompt:'A fox beside a sign on the far left.'})
+  assert.match(side.params.prompt,/beside a sign on the far left/)
+  assert.doesNotMatch(side.params.prompt,/face above|centered horizontally|\d+%/)
+})
+
+test('finds high and off-centre cards with light stains or a transparent spot',()=>{
+  for (const [x,y,alpha] of [[5,5,0],[128,6,1],[240,240,1]]) {
+    const frame=createCanvas(320,320)
+    const ctx=frame.getContext('2d')
+    ctx.fillStyle='white'
+    ctx.fillRect(x,y,72,72)
+    ctx.clearRect(x+25,y+25,22,22)
+    ctx.fillStyle='rgba(194,175,223,'+alpha+')'
+    ctx.fillRect(x+25,y+25,22,22)
+    const bounds=locateSign(frame,.63)
+    assert.ok(bounds && bounds.scale>.21)
+    const area=signPixels(bounds,bounds,320)
+    assert.ok(area.left>=x && area.top>=y && area.left+area.size<=x+72 && area.top+area.size<=y+72)
+  }
+})
+
+test('manually marked areas stay in bounds when moved and resized',()=>{
+  for (const size of [.05,.25,.99,1.1]) for (const x of [-2,0,2]) {
+    const bounds=manualSign(x,-x,size)
+    const area=signPixels(bounds,bounds,1024)
+    assert.ok(area.size>=100 && area.left>=0 && area.top>=0)
+    assert.ok(area.left+area.size<=1024 && area.top+area.size<=1024)
+  }
 })
 
 test('an imported code keeps its original destination after fitting to an offset card',()=>{

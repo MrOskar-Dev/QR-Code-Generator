@@ -286,6 +286,16 @@ body:has(dialog[open]){overflow:hidden}
 #aiStart label+label{margin-top:12px}
 #addCode{height:48px;background:var(--primary);border-radius:11px;width:100%;color:white}
 #frameHelp{display:block;margin:8px 0 16px;text-align:center}
+#markArea{display:inline-flex;min-height:32px;text-decoration:underline;color:var(--accent)}
+#areaDialog{padding:16px;max-height:95dvh;overflow:auto}
+#areaInfo{margin-top:6px;font-size:14px}
+#areaSurface{position:relative;width:min(100%,52dvh);aspect-ratio:1;margin:12px auto;overflow:hidden;background:var(--tint);touch-action:none;cursor:crosshair;user-select:none}
+#areaSurface:focus-visible{outline:3px solid var(--accent)}
+#areaSurface>*{position:absolute;pointer-events:none}
+#areaImage{inset:0;width:100%;height:100%}
+#areaBox{aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid white;outline:2px solid var(--primary);box-shadow:0 0 0 100vmax #10082580;background:#7700df18}
+#areaSize{width:100%;height:36px;padding:0;accent-color:var(--primary)}
+#acceptArea{width:100%;height:44px;color:white;background:var(--primary)}
 #qrUploadRow small{font-weight:400}
 #qrUploadRow b{overflow-wrap:anywhere}
 @media(max-width:480px){.aiChoices button{padding:12px 9px;font-size:14px}.aiChoices small{font-size:12px}}

@@ -11,7 +11,9 @@ export function frameBrief(prompt) {
     const part=line.trim()
     const match = command.exec(fold(part))
     if (!match) { scene.push(part); continue }
-    scene.push(part.slice(0,match.index))
+    const prefix=part.slice(0,match.index)
+    if (!/^(?:w (?:tej )?oprawie )?(?:umiesc|wstaw|dodaj|place|insert|add)$/i.test(fold(prefix.trim())))
+      scene.push(prefix)
     styles.push(part.slice(match.index).replace(/^[,;:\s]+/,''))
   }
   const backdrop = /\b(?:with (?:a |the )?background|in (?:a |the )?(?:forest|room|village)|z tlem|na tle|w lesie|with .* backdrop)\b/.test(text)

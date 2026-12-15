@@ -60,14 +60,44 @@ export function readArt(qr, sample) {
   return new TextDecoder().decode(Uint8Array.from({length}, () => take(8)))
 }
 
-// Find the largest empty square near the requested sign, avoiding white sky
-// or background. Distances and size are fractions of the whole illustration.
-export function findSign(pixels,n,anchor) {
+// Bridge light blemishes only when surrounded by white in both directions.
+// Never fill an opening connected to the outer edge of the card.
+function cardMask(pixels,n) {
+  const mask=new Uint8Array(n*n)
+  for (let i=0;i<mask.length;i++) {
+    const p=i*4
+    const min=Math.min(pixels[p],pixels[p+1],pixels[p+2])
+    if (pixels[p+3]>240 && min>225) mask[i]=1
+    else if (min>=155 || pixels[p+3]<200) mask[i]=2
+  }
+  const limit=Math.round(n*.2)
+  function bridge(start,step,bit) {
+    let last=-1
+    for (let j=0;j<n;j++) {
+      const index=start+j*step
+      if (!mask[index]) last=-1
+      else if (mask[index]===1) {
+        if (last>=0 && j-last<=limit)
+          for (let k=last+1;k<j;k++) mask[start+k*step]|=bit
+        last=j
+      }
+    }
+  }
+  for (let i=0;i<n;i++) {
+    bridge(i*n,1,4)
+    bridge(i,n,8)
+  }
+  return mask
+}
+
+// Search the whole image. The legacy anchor only breaks near-ties.
+export function findSign(pixels,n,anchor=.5) {
+  const mask=cardMask(pixels,n)
   const rows = [new Uint16Array(n+1),new Uint16Array(n+1)]
   const lightAt = (x,y) => {
     if (x<0 || y<0 || x>=n || y>=n) return true
-    const p = (y*n+x)*4
-    return pixels[p+3]>240 && Math.min(pixels[p],pixels[p+1],pixels[p+2])>225
+    const cell=mask[y*n+x]
+    return cell===1 || cell===14
   }
   // A large white background alone is not a card. Look for a contrasting
   // rim just beyond the candidate, allowing one side to blend into the art.
@@ -95,17 +125,24 @@ export function findSign(pixels,n,anchor) {
       const light = lightAt(x,y)
       row[x+1] = light ? 1+Math.min(prev[x],prev[x+1],row[x]) : 0
       const side = row[x+1]
-      if (side<n*.26) continue
+      if (side<n*.18) continue
       const cx = (x+1-side/2)/n, cy = (y+1-side/2)/n
       const distance = Math.hypot(cx-.5,cy-anchor)
-      const rank = side/n-.42*distance
-      if (distance<.32 && rank>score && hasRim(x,y,side)) {
+      const rank = side/n-.025*distance
+      if (rank>score && hasRim(x,y,side)) {
         best = {x:cx-.5,y:cy-.5,scale:side/n*.98}
         score = rank
       }
     }
   }
   return best
+}
+
+export function manualSign(x,y,scale) {
+  const size=Math.max(.1,Math.min(1,scale))
+  const limit=(1-size)/2
+  const clamp=v=>Math.max(-limit,Math.min(limit,v))
+  return {x:clamp(x),y:clamp(y),scale:size}
 }
 
 export function locateSign(image,anchor) {

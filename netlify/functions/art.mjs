@@ -97,9 +97,9 @@ export async function handleArt(request, env, send = fetch) {
   const brief = frameBrief(prompt)
   const transparent = brief.cutout || (!!anchor && !brief.backdrop)
   const layout = anchor ? 'Create a square illustration for this brief: '+brief.scene+
-    '\nThe actual QR will be inserted later by software. Leave a flat, solid pure white EMPTY square, 52% of the image width, centered horizontally with its center at '+Math.round(anchor*100)+'% of the image height from the top. Keep the square perfectly front-facing, axis aligned, with no perspective, marks, shadows, text or QR pattern. Give it a subtle contrasting outline outside its edges. '+
-    (anchor>.5 ? 'Use this blank square as the sign being held. Keep the face above it, paws or hands only on the outer rim. ' : 'Arrange all decorative elements outside this square. ')+
-    (image ? 'Preserve the identity and appearance of the reference subject.' : '') : ''
+    '\nFollow the requested pose, position of the frame relative to the subject, and exact number of hands in contact with it. If held with one hand, keep the other hand free. Adjust framing and subject scale to fit the entire sign and the requested pose inside the picture. '+
+    'The sign or framed card itself must contain a large, fully opaque, pure white EMPTY square. Software will insert the QR later. Keep this square front-facing and axis aligned, with a contrasting rim outside it. Keep fingers and decorations on the outer rim only. No shadows, gradients, text, transparency or marks inside the white square. '+
+    (image ? 'Preserve the identity and appearance of the reference subject. Change the original pose as needed to follow the brief.' : '') : ''
   const guidance = transparent ? direction.replace('on pure white','on a transparent background') : direction
   const illustration = anchor && transparent ? layout+'\nIsolate the complete subject and card as a single cutout on a truly transparent alpha background. Keep the white card, fur, and all interior white details opaque. No scenery, floor, drop shadow, outside snow, simulated checkerboard or background fill.' : layout
   const params = {

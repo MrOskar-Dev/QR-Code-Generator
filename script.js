@@ -4,7 +4,7 @@ import {bindExport} from './export.js'
 import {setupApp} from './install.js'
 import {configureWallet,openWallet,hasCredits,refreshWallet,token} from './wallet.js'
 import { payload, makeSVG, colourWarning } from './qr.js'
-import { encodeArt, composeArt, locateSign, fitToSign } from './art.js'
+import { encodeArt, composeArt, locateSign, fitToSign, manualSign } from './art.js'
 import { designQR, shapes, tile, logoColours, darkInk } from './designer.js'
 import { addPictures } from './motifs.js'
 import { wraps, themes } from './wraps.js'
@@ -267,7 +267,7 @@ function aiLayout() {
   byId('photoTitle').textContent = frame ? 'Upload a frame or reference' : 'Reference image'
   byId('frameHelp').hidden = !artistic || !frame || !frameImage
   byId('addCode').hidden = byId('frameHelp').hidden || !initialSign
-  byId('frameHelp').textContent = !initialSign ? 'No clear space detected. Use a frame with a blank white card for the QR.'
+  byId('frameHint').textContent = !initialSign ? 'Select the blank square to add a QR code.'
     : source.value==='upload' && importedQR || drafts.code?.artwork
     ? 'Your previous code is ready to use. You can still change it.'
     : 'Your frame stays here while you design the QR.'
@@ -334,7 +334,7 @@ function update() {
     if (artistic) {
       const upload = source.value==='upload', art = source.value==='art'
       const available = target==='code' && (upload ? !!importedQR : !art || !!artwork)
-      if (value) encodeArt(value)
+      const modules=value ? encodeArt(value).modules.size : 33
       if (available || (frameImage && (sign || target==='frame'))) {
         const settings = {
           mode:method.value, sign:!art, prompt:byId('signStyle').value,
@@ -351,7 +351,11 @@ function update() {
           const code=strong ? {...layer,style:'bold',settings:{...settings,safeMargin:true}} : layer
           return composeArt(frame,pos,width,available ? code : null,bounds)
         }
-        preview.src = render(1024).toDataURL('image/png')
+        // Small cards still need several pixels per module in the preview.
+        const previewWidth=sign && available && !upload && !art
+          ? Math.min(exportSize,Math.max(1024,Math.ceil((Math.max(33,modules)+2)*4.1/pos.scale)))
+          : 1024
+        preview.src = render(previewWidth).toDataURL('image/png')
         if (blank || (available && (value || upload))) current = render
         preview.alt = !available ? 'Frame without QR' : current ? 'Your QR code' : 'Sample QR code'
         preview.hidden = false
@@ -581,7 +585,7 @@ function chooseStyle(next) {
 styles.forEach(el => el.onclick = () => chooseStyle(el.dataset.style))
 
 function controls() {
-  for (const id of ['pickFrame','pickCode','addCode','qrSource','qrUpload']) byId(id).disabled = busy
+  for (const id of ['pickFrame','pickCode','addCode','qrSource','qrUpload','markArea']) byId(id).disabled = busy
   byId('santa').disabled = busy
   for (const button of shortcuts) button.disabled = busy
   generate.disabled = busy || !ready
@@ -859,6 +863,60 @@ byId('zoom').onclick = () => {
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.querySelector('button').onclick = () => dialog.close()
   dialog.onclose = () => byId('largeQR').removeAttribute('src')
+}
+
+const areaDialog=byId('areaDialog'), areaSurface=byId('areaSurface'), areaSize=byId('areaSize')
+let selection, grab
+function drawArea(x,y,scale) {
+  selection=manualSign(x,y,scale)
+  areaSize.value=selection.scale*100
+  Object.assign(byId('areaBox').style,{
+    left:(selection.x+.5)*100+'%',top:(selection.y+.5)*100+'%',width:selection.scale*100+'%'
+  })
+}
+byId('markArea').onclick=()=>{
+  const start=initialSign || {x:0,y:0,scale:.4}
+  byId('areaImage').src=preview.src
+  drawArea(start.x,start.y,start.scale)
+  areaDialog.showModal()
+  areaSurface.focus()
+}
+areaDialog.addEventListener('close',()=>{
+  grab=null
+  byId('areaImage').removeAttribute('src')
+})
+function areaPoint(event) {
+  const rect=areaSurface.getBoundingClientRect()
+  return {x:(event.clientX-rect.left)/rect.width-.5,y:(event.clientY-rect.top)/rect.height-.5}
+}
+areaSurface.onpointerdown=event=>{
+  if (!event.isPrimary || event.button!==0) return
+  areaSurface.setPointerCapture(event.pointerId)
+  const {x,y}=areaPoint(event)
+  const inside=Math.max(Math.abs(x-selection.x),Math.abs(y-selection.y))<=selection.scale/2
+  grab={id:event.pointerId,x:inside?x-selection.x:0,y:inside?y-selection.y:0}
+  if (!inside) drawArea(x,y,selection.scale)
+}
+areaSurface.onpointermove=event=>{
+  if (grab?.id!==event.pointerId) return
+  const {x,y}=areaPoint(event)
+  drawArea(x-grab.x,y-grab.y,selection.scale)
+}
+areaSurface.onlostpointercapture=()=>{grab=null}
+areaSurface.onkeydown=event=>{
+  const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[event.key]
+  if (!step) return
+  event.preventDefault()
+  const delta=event.shiftKey ? .025 : .0025
+  drawArea(selection.x+delta*step[0],selection.y+delta*step[1],selection.scale)
+}
+areaSize.oninput=()=>drawArea(selection.x,selection.y,Number(areaSize.value)/100)
+byId('acceptArea').onclick=()=>{
+  initialSign={...selection}
+  signPosition={...selection}
+  areaDialog.close()
+  update()
+  byId('addCode').focus()
 }
 
 const waves = byId('waves')
