@@ -92,7 +92,7 @@ small,.logo>span:first-child,#availability,footer,dialog p{font-weight:400;color
 #preview,#empty{position:relative;width:min(84%,218px);aspect-ratio:1;background:white;border-radius:11px;box-shadow:0 12px 28px #25094740}
 #empty{display:grid;place-items:center;text-align:center;color:#243759;font-size:14px;padding:20px}
 .saveRow{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:12px}
-.artistic .saveRow{grid-template-columns:1fr}
+.raster .saveRow{grid-template-columns:1fr}
 #format{height:48px}
 #download,#generate{height:48px;border-radius:11px;font-size:15px;background:var(--primary);color:white;width:100%}
 #download[href]:hover,#generate:hover:enabled{background:#5e00b6;color:white}
@@ -155,7 +155,6 @@ body:has(dialog[open]){overflow:hidden}
  .stage{height:244px}#preview{width:min(85%,205px)}
  :is(.artistic,.designing) .stage{height:246px}
  :is(.artistic,.designing) #preview{width:min(90%,222px)}
- .artistic section{position:static}
 }
 @media(max-width:1020px){
  :root{--gap:16px}
@@ -222,9 +221,9 @@ body:has(dialog[open]){overflow:hidden}
 #preview.movable:focus-visible{outline:3px solid white;outline-offset:4px}
 @media(max-width:400px){#motifs button{font-size:12px}}
 @media(min-width:801px) and (max-height:925px){
-  .designing .stage{height:248px}
-  .designing #preview{width:min(90%,220px)}
-  .designing #layouts small{display:none}
+  :is(.designing,.artistic) .stage{height:248px}
+  :is(.designing,.artistic) #preview{width:min(90%,220px)}
+  :is(.designing,.artistic) #layouts small{display:none}
 }
 
 .stack label+label{margin-top:14px}
@@ -291,7 +290,7 @@ main{padding-top:24px}
 #panels button{flex:1;min-height:40px;border-radius:9px;color:var(--muted)}
 #panels button[aria-pressed=true]{color:var(--accent);background:var(--panel);box-shadow:0 1px 5px #142e6124}
 #panels button:hover{color:var(--accent)}
-.typePicker,#aiStart:not([hidden]){margin-bottom:14px}
+.typePicker{margin-bottom:14px}
 #pack{margin:0}
 #pack legend{display:none}
 #adjust,.advanced{border-block:1px solid var(--line)}
@@ -380,8 +379,6 @@ main{padding-top:24px}
   }
   #contentFields:has(:is(#link,#phone,#location,#reviews):not([hidden])) .typePicker{margin:0}
   #panels,#creative:not([hidden]){margin-top:20px}
-  #aiStart:has(#signStyleRow:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  #aiStart:has(#signStyleRow:not([hidden])) label{margin:0}
   #pack .frameMenu{margin-top:0}
   #wrappers svg{width:min(94%,clamp(64px,11vh,92px))}
   #motifs button{min-height:clamp(62px,8vh,84px)}
@@ -397,9 +394,9 @@ main{padding-top:24px}
 
 /* Show the full designer when three usable columns fit. */
 @media(min-width:1200px){
-  .designing .workspace{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
-  .designing #editor{display:grid;grid-template-columns:1fr 1fr;background:none;padding:0;border:0;box-shadow:none;gap:16px}
-  .designing :is(#basics,#decorations){
+  :is(.designing,.artistic) .workspace{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
+  :is(.designing,.artistic) #editor{display:grid;grid-template-columns:1fr 1fr;background:none;padding:0;border:0;box-shadow:none;gap:16px}
+  .artistic :is(#basics,#creative),.designing :is(#basics,#decorations){
     min-width:0;padding:18px;background:var(--panel);border:1px solid var(--line);
     box-shadow:var(--shadow);border-radius:18px;align-self:start
   }
@@ -421,10 +418,10 @@ main{padding-top:24px}
   .designing #motifs button{min-height:clamp(46px,7.4vh,72px);gap:3px}
   .designing #shapes{margin:10px 0 0;grid-template-columns:repeat(6,minmax(0,1fr))}
   .designing #shapes button{font-size:11px;min-height:54px}
-  .designing #result{padding:18px}
-  .designing #result .stage{height:min(calc(var(--side) + 40px),28vw)}
-  .designing #result #preview{width:min(var(--side),90%,25vw)}
-  .designing #download{font-size:14px}
+  :is(.designing,.artistic) #result{padding:18px}
+  :is(.designing,.artistic) #result .stage{height:min(calc(var(--side) + 40px),28vw)}
+  :is(.designing,.artistic) #result #preview{width:min(var(--side),90%,25vw)}
+  :is(.designing,.artistic) #download{font-size:14px}
 }
 @media(min-width:801px){
   #editor :is(#wifi,#email,#sms,#whatsapp,#social):not([hidden]){
@@ -433,8 +430,6 @@ main{padding-top:24px}
   #editor :is(#wifi,#email,#sms,#whatsapp,#social) label{margin:0}
   #wifi label:first-child,#email label:last-child,#socialLink{grid-column:1/-1}
   :is(#sms,#whatsapp) textarea{height:46px}
-  #aiStart:has(#sourceRow:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
-  #aiStart:has(#sourceRow:not([hidden])) label{margin:0}
   #qrUploadRow{grid-column:1/-1}
   #creative:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;align-items:center}
   #creative>*{grid-column:1/-1;min-width:0}
@@ -467,7 +462,7 @@ main{padding-top:24px}
   #creative #generate,#creative #usePhoto{height:42px}
   #adjust summary{padding-block:8px}
   .designing #patternPanel{padding-top:8px}
-  .designing #editor:has(#panels[hidden]){padding:0}
+  :is(.designing,.artistic) #editor:has(#panels[hidden]){padding:0}
 }
 
 @media(min-width:801px) and (max-height:710px){
@@ -498,9 +493,6 @@ main{padding-top:24px}
   #result #hint,#result #exportError{grid-column:1/-1;margin:0}
   #result #exportError:empty{display:none}
   #result #hint{grid-column:2;grid-row:3;font-size:12px;line-height:1.2}
-  #aiStart:has(#signStyleRow:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  #aiStart:has(#signStyleRow:not([hidden])) label{margin:0}
-  #aiStart:has(#signStyleRow:not([hidden])) select{padding-inline:4px}
   #result:not(:has(#preview[hidden])){row-gap:5px}
   #result #download svg{display:none}
   #editor .pair{gap:8px}
@@ -520,7 +512,7 @@ main{padding-top:24px}
   #editor .colour{padding:0 6px;gap:5px}
   #editor #designOptions .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
   #editor #designOptions select{padding-inline:4px}
-  #aiStart label+label,#creative label+label{margin-top:8px}
+  #creative label+label{margin-top:8px}
   #availability{margin:8px 0}
   #artTitle{font-size:16px}
   #creative .heading{margin-bottom:5px}
@@ -607,4 +599,17 @@ main{padding-top:24px}
 @media(max-width:800px){
   #fileTools{grid-column:2;grid-row:3;flex-wrap:wrap;gap:0 8px;margin:0}
   #fileTools button{font-size:12px;min-height:30px}
+}
+
+#importOptions summary{cursor:pointer;font-size:13px;color:var(--muted)}
+#creative .actions:not(:has(button:not([hidden]))){display:none}
+@media(min-width:1200px){.artistic #creative:not([hidden]){margin-top:0}.artistic #artError{grid-column:1/-1}}
+#aiAssets:not([hidden]){display:grid;gap:12px;min-width:0}
+#basics #aiAssets{margin-top:16px}
+#importOptions[open] summary{margin-bottom:10px}
+#artError:empty{display:none}
+@media(min-width:1200px){
+  .artistic #contentFields:has(.typePicker){grid-template-columns:1fr}
+  .artistic #creative .heading{grid-column:1/-1}
+  .artistic #creative #santa{grid-column:1/-1}
 }

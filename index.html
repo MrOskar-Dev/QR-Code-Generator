@@ -50,20 +50,6 @@
   <div class="workspace">
     <div class="editColumn">
     <form id="editor" novalidate>
-      <div id="aiStart" hidden>
-        <label id="sourceRow" hidden>QR source<select id="qrSource">
-          <option value="style">Ready-made style</option>
-          <option value="art" selected>AI or photo</option>
-          <option value="upload">Existing QR image</option>
-        </select></label>
-        <label id="signStyleRow" hidden>QR style<select id="signStyle"><option value="plain">Classic</option><option value="christmas tree and snowflakes">Christmas tree &amp; snowflakes</option><option value="sleigh">Santa’s sleigh</option><option value="snowflakes">Snowflakes</option><option value="flower">Flowers</option><option value="butterfly">Butterfly</option><option value="music">Music</option><option value="crown">Crown</option><option value="moon">Moon</option></select></label>
-        <label id="qrUploadRow" class="logo" hidden>Existing QR code
-          <span class="upload"><i data-icon="upload"></i><b id="qrFilename">Choose QR image</b><small>PNG, JPG or WebP, up to 8 MB</small>
-          <input type="file" id="qrUpload" accept="image/png,image/jpeg,image/webp"></span>
-          <small>Use a square image with its white border. This file stays on your device.</small>
-        </label>
-
-      </div>
       <div id="basics">
       <div id="panels" role="group" aria-label="Edit QR">
         <button type="button" data-panel="content">Content</button>
@@ -185,12 +171,27 @@
           <button type="button" data-prompt="Draw the subject with clean, bold outlines.">Line art</button>
         </div>
         <small id="promptLimit" role="status" hidden>Shorten your description to add this instruction.</small>
+        <div id="aiAssets" hidden>
         <label class="logo"><span id="photoTitle">Reference image</span> <span>(optional)</span>
           <span class="upload"><i data-icon="upload"></i><b id="photoName">Choose a photo</b><small>PNG, JPG or WebP, up to 8 MB</small>
             <input type="file" id="photo" accept="image/png,image/jpeg,image/webp">
           </span>
         </label>
         <button type="button" id="clearPhoto" hidden>Remove photo</button>
+        <details id="importOptions"><summary>Import existing QR</summary>
+        <label id="qrUploadRow" class="logo">Existing QR code
+          <span class="upload"><i data-icon="upload"></i><b id="qrFilename">Choose QR image</b><small>PNG, JPG or WebP, up to 8 MB</small>
+          <input type="file" id="qrUpload" accept="image/png,image/jpeg,image/webp"></span>
+          <small>Use a square image with its white border. This file stays on your device.</small>
+        </label>
+          <button type="button" id="removeQR" hidden>Remove imported QR</button>
+        </details>
+        </div>
+        <label id="signStyleRow" hidden>QR style<select id="signStyle"><option value="plain">Classic</option><option value="christmas tree and snowflakes">Christmas tree &amp; snowflakes</option><option value="sleigh">Santa’s sleigh</option><option value="snowflakes">Snowflakes</option><option value="flower">Flowers</option><option value="butterfly">Butterfly</option><option value="music">Music</option><option value="crown">Crown</option><option value="moon">Moon</option></select></label>
+        <div class="actions">
+          <button type="button" id="restoreProject" hidden>Back to my QR</button>
+          <button type="button" id="restoreResult" hidden>Show last result</button>
+        </div>
         <p id="availability"></p>
         <div class="actions">
           <button type="button" id="generate" disabled><i data-icon="spark"></i>Generate with AI</button>
