@@ -16,7 +16,9 @@ In Designer, open Illustrated frame and choose a theme. Christmas, Animals, Cars
 
 ## AI QR
 
-Enter the destination and describe the design and QR location in a single prompt. The app renders the encoded content locally on the illustration. An existing QR image keeps its original destination. Changing the link, selecting a supported QR style and exporting do not call the image API.
+Enter the destination in the content field and describe the design and QR location in the prompt. The app renders the encoded content locally on the illustration. An existing QR image keeps its original destination. Changing the link, selecting a supported QR style and exporting do not call the image API.
+
+Designer and AI QR share the current preview. For photo designs, open Adjust QR to compare the four rendering methods locally. AI history saves successful generated artwork in IndexedDB for this browser and origin. Restoring an image uses the current QR content. The content field and original reference file are not saved in history. Delete individual entries under AI history. Clearing site data removes local history. When storage is unavailable, keep the tab open and download a copy.
 
 ## Development
 

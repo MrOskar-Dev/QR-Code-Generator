@@ -1,3 +1,4 @@
+import {artworkHistory} from './artwork-history.js'
 import {verifiedArt,readComposite,scanArt} from './scan-art.js'
 import {frameBrief} from './art-intent.js'
 import {signTheme} from './sign-theme.js'
@@ -129,9 +130,65 @@ let signPosition = null, initialSign = null
 let frameImage=null, importedQR=null
 // The AI editor starts with the live vector project until a new result is selected.
 let baseDesign=false, useAI=false
-const aiResult=()=>artistic && useAI
-const designVisible=()=>designer || (artistic && !useAI && baseDesign)
-const qrMode=()=>!useAI?'project':importedQR?'upload':frameImage?'style':'art'
+const historyNotice=text=>{byId('historyNotice').textContent=text}
+const library=artworkHistory(historyNotice)
+let tiles=new Map()
+function rememberSelection(){
+  library.select(useAI && artwork===generated ? generated?.historyId : null)
+}
+function drawHistory(){
+  byId('historyPanel').hidden=!tiles.size
+  byId('historyCount').textContent='('+tiles.size+')'
+  const list=byId('historyTiles')
+  list.replaceChildren()
+  for (const {id,thumb,created} of [...tiles.values()].sort((a,b)=>b.created-a.created)) {
+    const card=document.createElement('div')
+    const when=new Date(created).toLocaleString()
+    const open=document.createElement('button')
+    open.dataset.restore=id
+    open.type='button'
+    open.title='Restore '+when
+    const img=document.createElement('img')
+    img.alt=open.title
+    img.src=thumb
+    open.append(img)
+    open.onclick=()=>restoreArtwork(id)
+    const remove=document.createElement('button')
+    remove.type='button'
+    remove.textContent='Delete'
+    remove.setAttribute('aria-label','Delete artwork from '+when)
+    remove.onclick=async()=>{
+      if (busy || !window.confirm('Delete this artwork from AI history?')) return
+      try {
+        await library.remove(id)
+        if (generated?.historyId===id) delete generated.historyId
+        drawHistory()
+        update()
+      } catch { historyNotice('Could not delete artwork. Try again.') }
+    }
+    card.append(open,remove)
+    list.append(card)
+  }
+}
+function restoreArtwork(id){
+  if (busy) return
+  return runArt(async()=>{
+    const row=await library.load(id)
+    if (!row) throw Error('This artwork is no longer available in this browser.')
+    return {...row,saved:true,generated:true}
+  })
+}
+async function initHistory(){
+  const initialJob=job
+  const active=library.active()
+  tiles=await library.list()
+  drawHistory()
+  if (active && tiles.has(active) && job===initialJob && !busy && library.active()===active)
+    restoreArtwork(active)
+}
+const aiResult=()=> (artistic || designer) && useAI
+const designVisible=()=>!useAI && (designer || (artistic && baseDesign))
+const qrMode=()=>!aiResult()?'project':importedQR?'upload':frameImage?'style':'art'
 const showingSign = () => aiResult() && !!initialSign
 const positionForMode = () => showingSign() ? signPosition : aiResult() ? photoPosition : designVisible() && motif !== 'None' ? motifPosition : logoPosition
 const motifs = document.querySelectorAll('[data-motif]')
@@ -207,7 +264,7 @@ method.onchange = byId('fit').onchange = () => {
   photoPosition = originPosition()
   update()
 }
-const framed = () => artistic && qrMode()==='art' && !showingSign() && ['clear','corner'].includes(method.value)
+const framed = () => aiResult() && qrMode()==='art' && !showingSign() && ['clear','corner'].includes(method.value)
 
 function setFrame(image,bounds,qrStyle='') {
   const picker=byId('signStyle')
@@ -231,7 +288,10 @@ function setFrame(image,bounds,qrStyle='') {
 
 function aiLayout() {
   byId('layouts').hidden=!designVisible()
-  byId('artError').hidden=!artistic
+  byId('artError').hidden=!artistic && !designer
+  byId('artLibrary').hidden=!artistic && !designer
+  for (const tile of byId('historyTiles').querySelectorAll('[data-restore]'))
+    tile.setAttribute('aria-pressed',String(aiResult() && artwork===generated && tile.dataset.restore===generated?.historyId))
   byId('restoreProject').hidden=!useAI
   byId('restoreResult').hidden=useAI || !(artwork || importedQR)
   byId('signStyleRow').hidden=qrMode()!=='style'
@@ -291,7 +351,7 @@ function update() {
   byId('variations').hidden = true
   const sign = !!showingSign()
   preview.classList.toggle('cutout',sign)
-  method.parentElement.hidden = useAI && qrMode()!=='art'
+  method.parentElement.hidden = qrMode()!=='art'
   const full = sign && signPosition.scale >= initialSign.scale
   byId('dragTip').textContent = full ? 'Maximum fit. Reduce the size to move the QR.' : sign ? 'Drag the QR inside the card.' : 'Drag the image or use the arrow keys.'
   byId('centre').textContent = sign ? 'Reset position' : 'Centre'
@@ -301,7 +361,7 @@ function update() {
   byId('photoTuning').hidden = qrMode()!=='art' || method.value !== 'clear' || style === 'bold'
   byId('visibilityValue').textContent = byId('visibility').value+'%'
   try {
-    const value = artistic && qrMode()==='upload' ? '' : payload(kind, fields)
+    const value = qrMode()==='upload' ? '' : payload(kind, fields)
     if (kind==='social') byId('socialLink').textContent = value
     if (aiResult()) {
       const upload = qrMode()==='upload', art = qrMode()==='art'
@@ -425,7 +485,19 @@ function select(kindName) {
 }
 kindPicker.oninput = () => select(kindPicker.value)
 form.onsubmit = event => event.preventDefault()
+function editProject(){
+  if (!useAI && !artwork) library.select(null)
+  if (useAI) {
+    useAI=false
+    library.select(null)
+    controls()
+  }
+}
+form.addEventListener('click',event=>{
+  if (event.target.closest('#motifs button,#shapes button,#noWrap,#remove,#applyPalette,#swatches button')) editProject()
+},true)
 form.oninput = event => {
+  if (event.target!==file && event.target.closest('#standard,#decorations')) editProject()
   if (event.target===kindPicker) return
   if (event.target.name==='wrapper') extras = {}
   if (event.target===byId('signStyle')) update()
@@ -530,6 +602,7 @@ file.onchange = async () => {
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
     canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     bitmap.close?.()
+    editProject()
     logo = canvas.toDataURL()
     showPalette(canvas)
     byId('logoArea').querySelector('.upload b').textContent = image.name
@@ -605,7 +678,7 @@ if (location.hash === '#credits') byId('creditButton').click()
 let oldFormat = 'PNG'
 function switchMode(next, design = false) {
   if (artistic === next && designer === design) return
-  if (!next) { baseDesign=design; useAI=false }
+  if (!next) baseDesign=design
   artistic = next
   designer = design
   byId('designOptions').hidden = !design
@@ -620,9 +693,15 @@ function switchMode(next, design = false) {
   if (next) checkService()
   update()
 }
-byId('classic').onclick = () => switchMode(false)
-byId('designer').onclick = () => switchMode(false,true)
-byId('art').onclick = () => switchMode(true)
+for (const mode of ['classic','designer','art']) {
+  byId(mode).onclick=()=>{
+    switchMode(mode==='art',mode==='designer')
+    // Reopen the same workspace on refresh without adding browser history entries.
+    if (['','#art','#designer','#santa','#classic'].includes(location.hash)) {
+      try { history.replaceState(history.state,'','#'+mode) } catch { /* local file preview */ }
+    }
+  }
+}
 
 const ideas = [
   'Santa holding a blank Christmas card, transparent background.',
@@ -648,6 +727,7 @@ byId('inspire').onclick = () => {
 
 function selectPreview(result) {
   useAI=result
+  rememberSelection()
   byId('artError').textContent=''
   controls()
   update()
@@ -661,6 +741,7 @@ byId('removeQR').onclick=()=>{
   selectPreview(useAI && !!artwork)
 }
 function clearArt() {
+  library.select(null)
   useAI=!!importedQR
   setFrame(null,null)
   photoPosition = originPosition()
@@ -702,14 +783,24 @@ async function runArt(task) {
       useAI=true
       byId('importOptions').open=true
       importedQR = image
+      library.select(null)
       byId('qrFilename').textContent = result.imported
       return
     }
-    const bounds=result.anchor || result.name ? locateSign(image,result.anchor || .5,!result.preset) : null
+    const bounds=result.saved ? result.bounds : result.anchor || result.name ? locateSign(image,result.anchor || .5,!result.preset) : null
     if (result.anchor && !bounds)
       throw Error('Could not locate a safe QR position. Your previous design is still available. Try a larger, front-facing QR area.')
     const qrStyle=result.preset?'christmas tree and snowflakes':result.qrStyle
-    if (!useAI) {
+    if (result.saved) {
+      method.value=result.mode || 'clear'
+      photoPosition=originPosition()
+      reference=photo.value=''
+      sourcePhoto=null
+      byId('photoName').textContent='Choose a photo'
+      promptField.value=''
+      syncPrompts()
+    }
+    if (!useAI || result.saved) {
       importedQR=null
       byId('qrFilename').textContent='Choose QR image'
     }
@@ -728,8 +819,16 @@ async function runArt(task) {
       artwork = image
       if (result.generated) {
         generated = image
+        if (result.saved) image.historyId=result.id
+        else if (!result.preset) {
+          try {
+            image.historyId=await library.save(image,{src:result.src,bounds,qrStyle,mode:method.value})
+            drawHistory()
+          } catch { historyNotice('Could not save artwork. Download a copy before leaving.') }
+        }
       }
     }
+    if (id===job) rememberSelection()
   } catch (error) {
     if (id === job) byId('artError').textContent = error.message
   } finally {
@@ -776,6 +875,7 @@ for (const input of [photo,byId('qrUpload')]) input.onchange = () => {
 }
 byId('usePhoto').onclick = () => {
   artwork = artwork === generated ? sourcePhoto : generated
+  rememberSelection()
   const {bounds,qrStyle}=artwork.frameInfo
   setFrame(bounds?artwork:null,bounds,qrStyle)
   controls()
@@ -817,6 +917,7 @@ if (['#art','#designer','#santa'].includes(initialMode)) {
 if (initialMode === '#art' || initialMode === '#santa' || /[?&](login|checkout)=/.test(location.search)) switchMode(true)
 if (location.hash === '#santa') byId('santa').click()
 if (location.hash === '#designer') switchMode(false,true)
+initHistory()
 
 
 const brief = byId('brief')
@@ -832,6 +933,7 @@ byId('exampleBrief').onclick = () => {
   matchBrief()
 }
 byId('applyBrief').onclick = () => {
+  editProject()
   const match = describe(brief.value)
   if (match.frame) {
     frameTheme.value = match.frame.theme
@@ -895,6 +997,7 @@ for (const [name,pattern,picture,ink,accent,tint] of presets) {
     shape = pattern
     motif = picture
     motifPosition = originPosition()
+    editProject()
     if (designer) update()
     else switchMode(false,true)
     showPanel('style')

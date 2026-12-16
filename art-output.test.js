@@ -164,3 +164,24 @@ test('a printed imitation with three finder rings can be replaced locally',()=>{
   const b=locateSign(frame,.5,true)
   assert.ok(b && Math.abs(b.x-59/512)<.01 && Math.abs(b.y+56/512)<.01)
 })
+
+test('the four photo methods produce distinct scannable results for one illustration',async()=>{
+  const image=await loadImage('santa.png')
+  const value='https://makeitqr.com/'
+  const samples=[]
+  for (const mode of ['clear','corner','shape','photo']) {
+    const settings={mode,position:{x:0,y:0,scale:1},visibility:50,fit:'fill',corner:'bottom-right',detail:11,balance:0}
+    const canvas=composeArt(null,null,2048,{value,image,style:'colour',settings})
+    assert.equal(scanArt(canvas,value),2,mode)
+    const sample=createCanvas(128,128).getContext('2d')
+    sample.drawImage(canvas,0,0,128,128)
+    const pixels=sample.getImageData(0,0,128,128).data
+    for (const previous of samples) {
+      let changes=0
+      for (let i=0;i<pixels.length;i+=4)
+        if (Math.abs(pixels[i+1]-previous[i+1])>32) changes++
+      assert.ok(changes>128*128*.05,mode+' should visibly change the rendering')
+    }
+    samples.push(pixels)
+  }
+})

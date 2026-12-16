@@ -613,3 +613,13 @@ main{padding-top:24px}
   .artistic #creative .heading{grid-column:1/-1}
   .artistic #creative #santa{grid-column:1/-1}
 }
+#artLibrary{grid-column:1/-1;min-width:0}
+#historyPanel{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+#historyPanel summary{cursor:pointer;font-weight:600;font-size:14px}
+#historyPanel small,#historyInfo,#historyNotice:not(:empty){display:block;color:var(--muted);margin-top:6px;font-size:12px}
+#historyTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;max-height:260px;overflow:auto;margin-top:10px}
+#historyTiles button{width:100%;font-size:12px;min-height:30px;padding:3px}
+#historyTiles [data-restore]{aspect-ratio:1;border:2px solid var(--line);border-radius:10px;background:var(--soft)}
+#historyTiles [aria-pressed=true]{border-color:var(--accent)}
+#historyTiles img{width:100%;height:100%;object-fit:contain}
+#adjust label:has(#method){display:block;margin:8px 0}
