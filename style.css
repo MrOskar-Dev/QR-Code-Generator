@@ -263,10 +263,6 @@ body:has(dialog[open]){overflow:hidden}
 #wrappers label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
 #designOptions #motifs{margin-top:9px}
 @media(max-width:420px){#wrappers{gap:4px}#wrappers label{font-size:11px}}
-#santa{width:100%;margin:14px 0;text-align:left;justify-content:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px;gap:14px}
-#santa:hover{border-color:var(--accent)}
-#santa img{width:54px;height:54px}
-#santa small{display:block;font-weight:400;color:var(--muted)}
 #signStyleRow{margin-bottom:10px}
 #preview.cutout{background:transparent;box-shadow:none;border-radius:0}
 #largeQR{background:repeating-conic-gradient(#e8ecf3 0 25%,#fff 0 50%) 0/20px 20px}
@@ -341,10 +337,8 @@ main{padding-top:24px}
   .upload{height:62px}
   #gallery{margin-top:14px}
   footer{padding:16px 0}
-  .artistic #result:has(#preview[hidden]){display:none}
-  #santa{margin:8px 0;padding:5px 10px}
-  #santa img{width:38px;height:38px}
-  #santa small{display:none}
+  .artistic #result:has(#preview[hidden]):not(:has(#historyTiles:not([hidden]))){display:none}
+  .artistic #result:has(#preview[hidden]) > :not(#artLibrary){display:none}
   #creative .heading{margin-bottom:8px}
   #quickPrompts{gap:4px;margin:8px 0}
   #quickPrompts button{font-size:12px;gap:3px;padding:8px 6px}
@@ -433,11 +427,8 @@ main{padding-top:24px}
   #qrUploadRow{grid-column:1/-1}
   #creative:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;align-items:center}
   #creative>*{grid-column:1/-1;min-width:0}
-  #creative .heading{grid-column:1;margin:0}
-  #creative #santa{grid-column:2;margin:0}
+  #creative .heading{margin:0}
   #creative label:has(#method){margin:0}
-  #creative #santa{padding:6px 10px}
-  #santa img{width:40px;height:40px}
   #creative label+label,#quickPrompts,#availability{margin:0}
   #creative .upload{height:60px}
   #creative .heading{flex-wrap:wrap}
@@ -611,15 +602,30 @@ main{padding-top:24px}
 @media(min-width:1200px){
   .artistic #contentFields:has(.typePicker){grid-template-columns:1fr}
   .artistic #creative .heading{grid-column:1/-1}
-  .artistic #creative #santa{grid-column:1/-1}
 }
 #artLibrary{grid-column:1/-1;min-width:0}
-#historyPanel{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
-#historyPanel summary{cursor:pointer;font-weight:600;font-size:14px}
-#historyPanel small,#historyInfo,#historyNotice:not(:empty){display:block;color:var(--muted);margin-top:6px;font-size:12px}
-#historyTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;max-height:260px;overflow:auto;margin-top:10px}
-#historyTiles button{width:100%;font-size:12px;min-height:30px;padding:3px}
-#historyTiles [data-restore]{aspect-ratio:1;border:2px solid var(--line);border-radius:10px;background:var(--soft)}
-#historyTiles [aria-pressed=true]{border-color:var(--accent)}
-#historyTiles img{width:100%;height:100%;object-fit:contain}
+#artLibrary:has(#historyTiles[hidden] + #historyNotice:empty){display:none}
+#historyInfo,#historyNotice:not(:empty){display:block;color:var(--muted);margin-top:6px;font-size:12px}
+#historyTiles{display:flex;gap:10px;overflow-x:auto;padding:6px;scrollbar-width:thin}
+#historyTiles>div{position:relative;flex:0 0 68px}
+#historyTiles [data-restore]{width:100%;aspect-ratio:1;padding:3px;border:2px solid var(--line);border-radius:10px;background:var(--soft)}
+#historyTiles [data-restore]:hover,#historyTiles [aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+#historyTiles img{display:block;width:100%;height:100%;object-fit:contain;border-radius:5px}
+#historyTiles button:last-child{position:absolute;top:-5px;right:-5px;width:24px;height:24px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:17px}
+#historyTiles button:last-child:hover{color:var(--error)}
+@media(min-width:801px){
+  :is(.artistic,.designing) #result{--side:clamp(180px,100dvh - var(--space) - 80px,280px)}
+  :is(.artistic,.designing) #result .stage{height:calc(var(--side) + 28px);margin-bottom:8px}
+  #artLibrary{margin-bottom:8px}
+}
+@media(max-width:800px){
+  :is(.artistic,.designing) #result:not(:has(#preview[hidden])){--side:min(40vw,19svh,180px)}
+  #artLibrary{grid-row:4}
+  #result:has(#artLibrary:not([hidden]) :is(#historyTiles:not([hidden]),#historyNotice:not(:empty))) #adjust{grid-row:5}
+  #historyTiles>div{flex-basis:58px}
+}
 #adjust label:has(#method){display:block;margin:8px 0}
+
+#payment small:not(:empty),#payment details{display:block;margin-top:7px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#payment summary{color:var(--accent);cursor:pointer;font-weight:600}
+#payment p{margin:6px 0}

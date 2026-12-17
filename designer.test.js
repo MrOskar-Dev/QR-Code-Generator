@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {designQR, shapes} from './designer.js'
 import {readArt} from './art.js'
 
-const defaults = {ink:'#17172b',paper:'#ffffff',accent:'#6941da',gradient:'Diagonal',
+const defaults = {ink:'#17172b',paper:'#ffffff',accent:'#6941da',
   frame:'Corners',eyes:'Soft',shape:'Flow',mask:'auto'}
 
 test('all eight masks change the pattern and preserve the same message', () => {
@@ -27,10 +27,15 @@ test('distinct shapes, quiet margin and logo in Designer', () => {
   }
 })
 
-test('gradient accepts pale colours and solid ignores the unused accent', () => {
-  const fields = {...defaults,accent:'#fefefe'}
-  assert.match(designQR('test',fields,512).svg,/#fefefe/)
-  assert.doesNotMatch(designQR('test',{...fields,gradient:'Solid'},512).svg,/#fefefe/)
+test('only the motif changes colour and Plain ignores the motif ink', () => {
+  const fields = {...defaults,motif:'Heart'}
+  const base = designQR('test',fields,512)
+  const red = designQR('test',{...fields,accent:'#a61226'},512)
+  assert.match(red.svg,/<path d="[^"]+" fill="#a61226"\/>/)
+  assert.doesNotMatch(red.svg,/gradient|url\(#g\)/i)
+  assert.equal(red.svg.replace('#a61226',defaults.accent),base.svg)
+  assert.deepEqual(red.qr.modules.data,base.qr.modules.data)
+  assert.doesNotMatch(designQR('test',{...defaults,motif:'None'},512).svg,/#6941da/)
 })
 
 test('moving and scaling a motif changes the print, preserving all QR bits', () => {

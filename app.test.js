@@ -5,6 +5,8 @@ import {runInNewContext} from 'node:vm'
 
 test('standalone app has correctly sized local icons',()=>{
   const manifest = JSON.parse(readFileSync('public/manifest.webmanifest','utf8'))
+  assert.equal(manifest.name,'MakeItQR')
+  assert.equal(manifest.short_name,'MakeItQR')
   assert.equal(manifest.display,'standalone')
   assert.equal(manifest.start_url,'/')
   for (const icon of manifest.icons) {

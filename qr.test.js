@@ -70,3 +70,12 @@ test('calendar keeps local time, rejects impossible dates and reversed intervals
   assert.throws(()=>payload('event',{...f,start:'2027-02-30T11:00'}))
   assert.throws(()=>payload('event',{...f,end:f.start}))
 })
+
+test('payment QR keeps the provider link intact and rejects bank details and invalid links',()=>{
+  const payment = paymentUrl=>payload('payment',{paymentUrl})
+  const link='https://checkout.example.org/pay/Aa91?ref=Event%2026&token=a%2Bb#details'
+  assert.equal(payment(' '+link+' '),link)
+  assert.equal(payment(''),'')
+  for (const invalid of ['12-34-56 12345678','https://example.org','http://example.org/pay','https://user@example.org/pay','javascript:alert(1)','https://example.org/pay now'])
+    assert.throws(()=>payment(invalid),/payment link/)
+})

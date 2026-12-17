@@ -72,6 +72,11 @@ export function tile(shape, x, y, has) {
   }
 }
 
+// The generated illustration replaces the outer wrapper, not the QR styling.
+export function designForFrame(value, fields, pixels, logo) {
+  return drawSymbol(value,fields,pixels,logo)
+}
+
 export function designQR(value, fields, pixels, logo) {
   const result = drawSymbol(value,fields,pixels,logo)
   const layout = wraps[fields.wrapper]
@@ -81,8 +86,7 @@ export function designQR(value, fields, pixels, logo) {
 }
 
 function drawSymbol(value, fields, pixels, logo) {
-  const {ink, paper, accent, gradient, shape, eyes, frame, mask} = fields
-  const end = gradient === 'Solid' ? ink : accent
+  const {ink, paper, accent = ink, shape, eyes, frame, mask} = fields
   const stencil = stencilFor(fields.motif)
   const pictorial = !!stencil || ['Heart','Paw','Star'].includes(fields.motif)
   const options = {errorCorrectionLevel:'H', maskPattern:mask === 'auto' ? undefined : Number(mask)}
@@ -101,6 +105,7 @@ function drawSymbol(value, fields, pixels, logo) {
   const r = (n-10)/2 * scale
   const has = (x,y) => x>=0 && y>=0 && x<n && y<n && m.get(y,x)
   let path = ''
+  let motifPath = ''
   let holes = ''
   for (let y=0; y<n; y++) for (let x=0; x<n; x++) {
     if ((y<7 && (x<7 || x>=n-7)) || (x<7 && y>=n-7)) continue
@@ -109,29 +114,26 @@ function drawSymbol(value, fields, pixels, logo) {
       // Vary ink coverage around the centre, keeping the centre bit intact.
       const u = (x-cx)/r, v = (y-cy)/r
       if (stencil ? stencil(u,v) : silhouette(fields.motif,u,v)) {
-        path += tile('Square',x,y)
+        motifPath += tile('Square',x,y)
         if (!dark) holes += dot(x,y)
       } else if (dark) path += dot(x,y)
     } else if (dark) path += tile(m.isReserved(y,x) ? 'Square' : shape,x,y,has)
   }
   const corners = [[0,0],[n-7,0],[0,n-7]].map(([x,y],i) => {
     const radius = {Square:0,Soft:.85,Round:1.4}[fields['eye'+i] || eyes]
-    const fill = fields['override'+i] ? fields['ink'+i] : fields.cornerMode==='Custom' ? fields.cornerInk : 'url(#g)'
+    const fill = fields['override'+i] ? fields['ink'+i] : fields.cornerMode==='Custom' ? fields.cornerInk : ink
     return `<g transform="translate(${x} ${y})" fill="${fill}"><rect width="7" height="7" rx="${radius}"/><rect x="1" y="1" width="5" height="5" rx="${Math.max(0,radius-1)}" fill="${paper}"/><rect x="2" y="2" width="3" height="3" rx="${radius*.94}"/></g>`
   }).join('')
-  const stops = `<stop stop-color="${ink}"/><stop offset="1" stop-color="${end}"/>`
-  const paint = gradient === 'Radial'
-    ? `<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${n/2}" cy="${n/2}" r="${n*.67}">${stops}</radialGradient>`
-    : `<linearGradient id="g" gradientUnits="userSpaceOnUse" x2="${n}" y2="${n}">${stops}</linearGradient>`
   let border = ''
   if (pad) {
     const len = side-2
     const dash = frame === 'Corners' ? `stroke-dasharray="${len*.34} ${len*.66}" stroke-dashoffset="${len*.17}"` : ''
-    border = `<rect x="-5" y="-5" width="${len}" height="${len}" rx="${frame==='Soft'?3:0}" fill="none" stroke="url(#g)" stroke-width="1" ${dash}/>`
+    border = `<rect x="-5" y="-5" width="${len}" height="${len}" rx="${frame==='Soft'?3:0}" fill="none" stroke="${ink}" stroke-width="1" ${dash}/>`
   }
+  const motifLayer = motifPath ? `<path d="${motifPath}" fill="${accent}"/>` : ''
   const cutouts = holes ? `<path d="${holes}" fill="${paper}"/>` : ''
   const badge = pictorial ? '' : logoBadge(m,logo,{x:dx*side,y:dy*side})
-  const content = `<defs>${paint}</defs><g transform="translate(${pad+4} ${pad+4})" fill="url(#g)">${border}<path d="${path}"/>${cutouts}${corners}</g><g transform="translate(${pad} ${pad})">${badge}</g>`
+  const content = `<g transform="translate(${pad+4} ${pad+4})" fill="${ink}">${border}<path d="${path}"/>${motifLayer}${cutouts}${corners}</g><g transform="translate(${pad} ${pad})">${badge}</g>`
   const caption = fields.caption==='Custom' ? fields.customCaption.trim() || 'SCAN ME' : fields.caption
   const wrap = (size,body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${pixels}" viewBox="0 0 ${size} ${size}"><rect width="100%" height="100%" fill="${paper}"/>${body}</svg>`
   if (!caption || caption==='None') return {svg:wrap(side,content),qr,side,offset:pad+4}

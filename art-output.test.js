@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {createCanvas,loadImage,Path2D} from '@napi-rs/canvas'
 import {handleArt} from './netlify/functions/art.mjs'
 import {composeArt,findSign,locateSign,signPixels} from './art.js'
+import {designForFrame,designQR} from './designer.js'
+import {wraps} from './wraps.js'
 import {signTheme} from './sign-theme.js'
 import {readComposite,scanArt,verifiedArt} from './scan-art.js'
 
@@ -183,5 +185,21 @@ test('the four photo methods produce distinct scannable results for one illustra
       assert.ok(changes>128*128*.05,mode+' should visibly change the rendering')
     }
     samples.push(pixels)
+  }
+})
+
+test('a generated frame uses the Designer symbol without a second illustrated wrapper',async()=>{
+  const frame=await loadImage('santa.png')
+  const bounds=locateSign(frame,.63)
+  const value='https://makeitqr.com/'
+  const fields={ink:'#101828',accent:'#6941da',paper:'#ffffff',shape:'Flow',motif:'Butterfly',
+    eyes:'Soft',frame:'Corners',mask:'3',position:{x:.02,y:0,scale:.9},wrapper:Object.keys(wraps)[0]}
+  const {svg}=designForFrame(value,fields,4096)
+  assert.equal(svg,designQR(value,{...fields,wrapper:''},4096).svg)
+  const upload=await loadImage(Buffer.from(svg))
+  for (const size of [1024,4096]) {
+    const canvas=composeArt(frame,bounds,size,{upload},bounds)
+    const png=await loadImage(canvas.toBuffer('image/png'))
+    assert.equal(scanArt(png,value),2)
   }
 })

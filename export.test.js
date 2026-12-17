@@ -141,3 +141,27 @@ test('PNG retries allocation failures and null encodes at smaller sizes',async()
   assert.equal(width,1024)
   await assert.rejects(prepareExport('sample','png',4096,()=>({toBlob:cb=>cb(null)})),/export failed/)
 })
+
+test('slow renders cannot replace the latest AI preview or its download',async t=>{
+  const elements = {}
+  const getElementById = id => elements[id] ??= {
+    setAttribute(k,v){this[k]=v}, removeAttribute(k){delete this[k]}
+  }
+  globalThis.document={getElementById}
+  t.after(()=>{delete globalThis.document})
+  const link=getElementById('download')
+  const ready=[]
+  const update=bindExport(link,4096,(design,url)=>ready.push({design,url}))
+  let finish
+  const old=()=>({toBlob(cb){finish=()=>cb(new Blob(['old']))}})
+  const latest=()=>({toBlob(cb){cb(new Blob(['new']))}})
+  update(old,'png','qr-art')
+  await new Promise(resolve=>setTimeout(resolve,450))
+  update(latest,'png','qr-art')
+  await new Promise(resolve=>setTimeout(resolve,450))
+  finish()
+  await new Promise(resolve=>setTimeout(resolve,20))
+  assert.deepEqual(ready,[{design:latest,url:link.href}])
+  assert.equal(await (await fetch(link.href)).text(),'new')
+  update(null)
+})

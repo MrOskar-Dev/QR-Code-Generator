@@ -58,7 +58,7 @@ export async function temporaryFile(blob,signal) {
 
 // Keep one finished file per revision. Both saving and sharing run directly
 // from the user's tap, without waiting for a canvas encode in the tap handler.
-export function bindExport(link, size) {
+export function bindExport(link, size, onReady) {
   const el = id => document.getElementById(id)
   const tools = el('fileTools'), dialog = el('saveDialog'), note = el('saveNote')
   const preview = el('savePreview'), save = el('saveFile'), label = el('downloadLabel')
@@ -209,6 +209,7 @@ export function bindExport(link, size) {
       task.url = URL.createObjectURL(blob)
       link.href = task.url
       link.download = task.name
+      onReady?.(task.design,task.url)
       label.textContent = 'Download'
       link.removeAttribute('aria-disabled')
       link.removeAttribute('aria-busy')

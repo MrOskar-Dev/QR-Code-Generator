@@ -11,7 +11,7 @@ export async function checkout(request,env,api) {
     mode:'payment',payment_method_types:['card'],client_reference_id:uid,
     metadata:{product:'qr_credits_20'},
     line_items:[{quantity:1,price_data:{currency:'gbp',unit_amount:199,
-      product_data:{name:'QR Studio · 20 AI credits'}}}],
+      product_data:{name:'MakeItQR · 20 AI credits'}}}],
     success_url:site+'/?checkout=return#art',cancel_url:site+'/?checkout=cancel#art'
   })
   return reply({url:session.url})

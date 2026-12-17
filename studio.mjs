@@ -45,7 +45,7 @@ server.once('error', error => {
 server.on('listening', () => {
   host = '127.0.0.1:' + server.address().port
   origin = 'http://' + host
-  console.log('QR Studio: ' + origin + '  (leave this window open)')
+  console.log('MakeItQR: ' + origin + '  (leave this window open)')
   if (process.argv.includes('--open') && process.platform === 'win32')
     execFile('explorer.exe', [origin + '/#art'], {env:{SystemRoot:process.env.SystemRoot,PATH:process.env.PATH}}, () => {})
 })

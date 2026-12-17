@@ -6,7 +6,7 @@ const maxBytes = 4_000_000
 const lifetime = 300_000
 const headers = {'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; sandbox"}
-const fail = status => new Response(status===410?'Link expired. Return to QR Studio and tap Download again.':'Download unavailable.',{status,headers})
+const fail = status => new Response(status===410?'Link expired. Return to MakeItQR and tap Download again.':'Download unavailable.',{status,headers})
 const keyFor = id => id.slice(0,13)+'-'+createHash('sha256').update(id).digest('hex')
 
 function valid(data,format) {

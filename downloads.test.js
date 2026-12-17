@@ -21,8 +21,8 @@ test('Netlify store round trip, repeated GET, expiry and cleanup',async t=>{
   t.after(async()=>{await server.stop();await rm(directory,{recursive:true,force:true})})
   const store = getStore({name:'qr-downloads',siteID:'test',token:'local-test',apiURL:'http://localhost:'+port,consistency:'strong'})
   const now = Date.now()
-  const png = await QRCode.toBuffer('QR Studio')
-  const svg = Buffer.from(makeSVG('QR Studio','#101828','#ffffff',4096))
+  const png = await QRCode.toBuffer('MakeItQR')
+  const svg = Buffer.from(makeSVG('MakeItQR','#101828','#ffffff',4096))
   for (const [data,type,ext] of [[png,'image/png','png'],[svg,'image/svg+xml','svg']]) {
     const result = await handleDownload(upload(data,type),store,now)
     assert.equal(result.status,200)

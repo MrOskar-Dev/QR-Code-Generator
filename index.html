@@ -59,7 +59,7 @@
         <button type="button" data-panel="artwork">Artwork</button>
       </div>
       <div id="contentFields">
-      <label class="typePicker">Content type<select id="kind"><option value="link">URL</option><option value="text">Text</option><option value="email">Email</option><option value="wifi">Wi-Fi</option><option value="vcard">vCard</option><option value="phone">Phone</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="location">Location</option><option value="event">Event</option><option value="reviews">Reviews</option><option value="social">Social</option></select></label>
+      <label class="typePicker">Content type<select id="kind"><option value="link">URL</option><option value="payment">Payment</option><option value="text">Text</option><option value="email">Email</option><option value="wifi">Wi-Fi</option><option value="vcard">vCard</option><option value="phone">Phone</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option><option value="location">Location</option><option value="event">Event</option><option value="reviews">Reviews</option><option value="social">Social</option></select></label>
       <div id="vcard" class="pair" hidden>
         <label>First name<input name="first" autocomplete="given-name"></label>
         <label>Last name<input name="last" autocomplete="family-name"></label>
@@ -89,6 +89,15 @@
         <label>Username or full profile URL<input name="profile" placeholder="@username" autocapitalize="none" spellcheck="false"></label>
         <small id="socialLink"></small>
       </div>
+      <div id="payment" hidden>
+        <label>Payment link<input type="url" name="paymentUrl" placeholder="https://buy.stripe.com/…" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="paymentHelp"></label>
+        <small id="paymentHelp">For events, use a reusable link. Set the amount with your payment provider.</small>
+        <small id="paymentHost" role="status"></small>
+        <details><summary>How do I get a link?</summary>
+          <p>Create a payment page with <a href="https://paywithatoa.com/gb/blog/simplify-group-payments-with-atoas-payment-pages" target="_blank" rel="noopener noreferrer">Atoa</a> for UK bank payments or <a href="https://stripe.com/gb/checkout/payment-links" target="_blank" rel="noopener noreferrer">Stripe</a> for cards and supported wallets. Copy the customer link here.</p>
+          <p>Scan before printing. Check the recipient, amount and currency, then confirm the link works for multiple customers.</p>
+        </details>
+      </div>
       <div id="link"><label>Website URL<input name="url" type="url" placeholder="https://example.com" spellcheck="false" autocomplete="off"></label></div>
       <div id="text" hidden><label>Text<textarea name="message" rows="3" placeholder="Enter your text"></textarea></label></div>
       <div id="email" hidden>
@@ -112,18 +121,15 @@
           <label>Frame<select name="frame"><option>Corners</option><option>None</option><option>Soft</option><option>Square</option></select></label>
           <label>Corner colour<select name="cornerMode"><option>Match QR</option><option>Custom</option></select></label>
           <label id="cornerInkRow" hidden>Marker ink<span class="colour"><input type="color" name="cornerInk" value="#101828"><output></output></span></label>
-          <label>Frame label<select name="caption"><option>None</option><option>SCAN ME</option><option>FOLLOW US</option><option>LEAVE A REVIEW</option><option>Custom</option></select></label>
+          <label>Frame label<select name="caption"><option>None</option><option>SCAN ME</option><option>SCAN TO PAY</option><option>FOLLOW US</option><option>LEAVE A REVIEW</option><option>Custom</option></select></label>
           <label id="captionRow" hidden>Custom label<input name="customCaption" placeholder="SCAN ME" maxlength="26"></label>
           <details class="wide" id="individual"><summary>Style each corner separately</summary><div id="eyeRows"></div></details>
         </div></details>
-        <div class="pair">
-          <label>Fill<select name="gradient"><option>Diagonal</option><option>Radial</option><option>Solid</option></select></label>
-          <label id="accentRow">Gradient end<span class="colour"><input type="color" name="accent" value="#6941da"><output></output></span></label>
-        </div>
       </div>
       <div class="pair">
         <label>Foreground<span class="colour"><input type="color" name="ink" value="#101828"><output></output></span></label>
         <label>Background<span class="colour"><input type="color" name="paper" value="#ffffff"><output></output></span></label>
+        <label id="accentRow" class="wide" hidden>Motif colour<span class="colour"><input type="color" name="accent" value="#6941da"><output></output></span></label>
       </div>
       <p id="colourHint" role="status"></p>
       <div id="logoArea"><label class="logo">Logo <span>(optional)</span>
@@ -150,6 +156,7 @@
         </fieldset>
       <div id="patternPanel" hidden>
         <strong class="insideTitle">Inside the QR</strong>
+        <small id="frameStyleHint" hidden>Editing the QR style will apply your Designer settings and keep this frame.</small>
         <div id="motifs" role="group" aria-label="Picture made of QR modules">
           <button type="button" data-motif="None"><i data-icon="qr"></i>Plain</button>
           <button type="button" data-motif="Heart"><i data-icon="heart"></i>Heart</button>
@@ -162,7 +169,6 @@
       </div>
       <div id="creative" hidden>
         <div class="heading"><h2 id="artTitle">AI design</h2><button type="button" id="inspire">Try an idea</button></div>
-        <button type="button" id="santa"><img alt="" loading="lazy" decoding="async" src="./santa.png"><span>Use Santa frame<small>Transparent PNG · Free preset</small></span></button>
         <label><span id="promptTitle">Describe your design</span><textarea id="prompt" maxlength="1600" rows="2" placeholder="A man holding a mirror. Place the QR on his shirt in the reflection."></textarea></label>
         <div id="quickPrompts" role="group" aria-label="Add or remove prompt instructions">
           <button type="button" data-prompt="Remove the background.">Remove background</button>
@@ -186,12 +192,11 @@
           <button type="button" id="removeQR" hidden>Remove imported QR</button>
         </details>
         </div>
-        <label id="signStyleRow" hidden>QR style<select id="signStyle"><option value="plain">Classic</option><option value="christmas tree and snowflakes">Christmas tree &amp; snowflakes</option><option value="sleigh">Santa’s sleigh</option><option value="snowflakes">Snowflakes</option><option value="flower">Flowers</option><option value="butterfly">Butterfly</option><option value="music">Music</option><option value="crown">Crown</option><option value="moon">Moon</option></select></label>
+        <label id="signStyleRow" hidden>QR style<select id="signStyle"><option value="designer">My Designer QR</option><option value="plain">Classic</option><option value="christmas tree and snowflakes">Christmas tree &amp; snowflakes</option><option value="sleigh">Santa’s sleigh</option><option value="snowflakes">Snowflakes</option><option value="flower">Flowers</option><option value="butterfly">Butterfly</option><option value="music">Music</option><option value="crown">Crown</option><option value="moon">Moon</option></select></label>
         <div class="actions">
-          <button type="button" id="restoreProject" hidden>Back to my QR</button>
           <button type="button" id="restoreResult" hidden>Show last result</button>
         </div>
-        <small id="historyInfo">Generated artwork is saved in this browser. Manage it in AI history.</small>
+        <small id="historyInfo">Artwork is saved in this browser. Select a thumbnail to reuse it with your current QR content.</small>
         <p id="availability"></p>
         <div class="actions">
           <button type="button" id="generate" disabled><i data-icon="spark"></i>Generate with AI</button>
@@ -205,6 +210,10 @@
     <section id="result" tabindex="-1">
       <div class="heading"><h2>Preview</h2><span id="status" aria-live="polite">Sample</span><button id="zoom" title="Expand preview" aria-label="Expand preview"><i data-icon="expand"></i></button></div>
       <div class="stage"><svg id="waves" aria-hidden="true" viewBox="0 0 520 330" preserveAspectRatio="none"></svg><img id="preview" alt="Sample QR code"><span id="empty" hidden>Check your settings</span></div>
+      <div id="artLibrary" hidden>
+        <div id="historyTiles" role="group" aria-label="Generated artwork" hidden></div>
+        <small id="historyNotice" role="status"></small>
+      </div>
       <details id="adjust"><summary>Adjust QR</summary>
         <label>Design method<select id="method" form="editor"><option value="clear">Clear photo</option><option value="corner">Photo + corner QR</option><option value="shape">Shape the QR dots</option><option value="photo">Blend with a photo</option></select></label>
       <div id="placement" hidden>
@@ -249,14 +258,6 @@
       <div id="fileTools" hidden>
         <button id="sendDesign" hidden>Share</button>
         <button id="otherSave">Save options</button>
-      </div>
-      <div id="artLibrary" hidden>
-        <details id="historyPanel" hidden>
-          <summary>AI history <span id="historyCount"></span></summary>
-          <small>Saved in this browser. Select artwork to use it with your current QR content.</small>
-          <div id="historyTiles"></div>
-        </details>
-        <small id="historyNotice" role="status"></small>
       </div>
       <p id="exportError" role="alert"></p>
     </section>
@@ -315,7 +316,7 @@
   <div class="heading"><h2 id="guideTitle">Using MakeItQR</h2><button aria-label="Close help"><i data-icon="close"></i></button></div>
   <p id="installHelp" hidden></p>
   <p>Choose a content type and fill in the fields. Use Style for colours and Designer for patterns and frames. The sample switches to your code automatically.</p>
-  <p><b>Classic</b> lets you choose colours and add a logo. Use <b>Designer</b> for patterns, shapes and gradients. Pick Plain to customise individual dots.</p>
+  <p><b>Classic</b> lets you choose colours and add a logo. Use <b>Designer</b> for patterns, shapes and two-colour motifs. Pick Plain to customise individual dots.</p>
   <p>In <b>AI QR</b>, describe where the QR should appear. Enter your link before or after generating the artwork. You can change the link or choose a different QR style without generating the illustration again. An uploaded QR image keeps its original destination.</p>
   <p>Online AI generation costs one credit per image. The local launcher uses your own API key. Each generation sends the current prompt and optional reference photo to OpenAI and may incur charges. Existing QR images stay on your device.</p>
   <p>Expand the preview to test with a phone before printing. Anyone who scans a Wi-Fi code can read its password.</p>

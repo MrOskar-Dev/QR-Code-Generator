@@ -47,6 +47,19 @@ export function payload(kind, fields) {
     if (!/^[\p{L}\p{N}_.-]+$/u.test(id) || /^\.+$/.test(id)) throw Error('Enter a username or a full profile URL.')
     return networks[fields.network]+encodeURIComponent(id)
   }
+  if (kind==='payment') {
+    const link = (fields.paymentUrl || '').trim()
+    if (!link) return ''
+    try {
+      if (!/^https:\/\//i.test(link) || /[\s\\]/.test(link)) throw Error()
+      const url = new URL(link)
+      if (url.username || url.password || !url.hostname.includes('.') ||
+          (url.pathname==='/' && !url.search && !url.hash)) throw Error()
+      return url.href
+    } catch {
+      throw Error('Paste the full HTTPS payment link from your provider.')
+    }
+  }
   if (kind==='reviews') {
     const link = payload('link',{url:fields.reviewUrl})
     if (!link) return ''
@@ -73,7 +86,7 @@ export function payload(kind, fields) {
     const from = calendarDate(start), to = calendarDate(end)
     if (to<=from) throw Error('The event must end after it starts.')
     const hash = Array.from(eventName+venue+to).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))>>>0,0)
-    return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//QR Studio//EN','BEGIN:VEVENT',
+    return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MakeItQR//EN','BEGIN:VEVENT',
       'UID:'+from+'-'+session+'-'+hash.toString(36)+'@qr.studio','DTSTAMP:'+created,
       'SUMMARY:'+escapeField(eventName.trim()),'DTSTART:'+from,'DTEND:'+to,
       venue.trim() && 'LOCATION:'+escapeField(venue.trim()),'END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n')
