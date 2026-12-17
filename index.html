@@ -293,6 +293,15 @@
   <p id="matches" role="status"></p>
   <button id="applyBrief" disabled>Apply design</button>
 </dialog>
+<dialog id="ownerAccess" aria-labelledby="ownerTitle">
+  <div class="heading"><h2 id="ownerTitle">Private AI access</h2><button aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>Only the owner can generate images. OpenAI API charges apply.</p>
+  <form id="ownerForm" method="post">
+    <label id="ownerLabel">Owner password<input id="ownerPassword" type="password" autocomplete="current-password" required></label>
+    <button id="ownerSubmit">Sign in</button>
+    <p id="ownerStatus" role="status"></p>
+  </form>
+</dialog>
 <dialog id="wallet" aria-labelledby="balance">
   <div class="heading"><h2 id="balance">AI credits</h2><button aria-label="Close credits"><i data-icon="close"></i></button></div>
   <p id="testNotice" hidden>Test mode · No real charges. Test credits return a sample image.</p>

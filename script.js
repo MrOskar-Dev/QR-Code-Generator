@@ -230,6 +230,7 @@ let reference = ''
 let sourcePhoto = null
 let generated = null
 let ready = false, paid = false
+let owner = false, signedIn = false, serviceCheck = 0
 let busy = false
 let job = 0
 const endpoint = '/.netlify/functions/art'
@@ -685,7 +686,7 @@ function controls() {
   for (const button of shortcuts) button.disabled = busy
   const local=localStyle()
   generate.disabled=busy || (!ready && !local)
-  generate.lastChild.textContent=busy?'Working...':local?'Apply QR style':paid?'Generate with AI (1 credit)':'Generate with AI'
+  generate.lastChild.textContent=busy?'Working...':local?'Apply QR style':owner && !signedIn?'Sign in to generate':paid?'Generate with AI (1 credit)':'Generate with AI'
   byId('usePhoto').hidden = !useAI || !reference || !generated
   byId('usePhoto').textContent = artwork === generated ? 'Show original' : 'Show AI result'
   byId('usePhoto').disabled = busy
@@ -696,6 +697,7 @@ function controls() {
 }
 
 async function checkService() {
+  const check = ++serviceCheck
   let config
   ready = false
   controls()
@@ -706,9 +708,16 @@ async function checkService() {
       if (res.ok) config = await res.json()
     } catch { /* Local photo mode remains available. */ }
   }
+  if (check !== serviceCheck) return
+  owner = Boolean(config?.owner)
+  signedIn = owner && Boolean(config.signedIn)
   ready = Boolean(config?.ready)
   paid = Boolean(config?.paid)
-  try { await configureWallet(config || {paid}) }
+  byId('creditButton').setAttribute('aria-controls',owner?'ownerAccess':'wallet')
+  try {
+    if (owner) byId('creditButton').textContent = signedIn?'Sign out':'Owner login'
+    else await configureWallet(config || {paid})
+  }
   catch { ready = false; config = {message:'Sign-in unavailable. Please reload.'}; byId('walletNote').textContent = config.message }
   const note = config?.sandbox ? 'Test mode · No real charges. Generate returns a sample, without calling OpenAI.' : location.protocol==='file:' ? 'Offline preview. Use Start-QR-AI.cmd for local generation.' : paid ? '20 credits for £1.99 · No subscription. Only generation sends your prompt and photo to OpenAI.' :
     ready ? 'Generate sends your prompt and optional photo to OpenAI. API charges apply.' : 'Local photo mode is free.'
@@ -716,9 +725,37 @@ async function checkService() {
   controls()
 }
 
-byId('creditButton').onclick = () => {
+const ownerDialog = byId('ownerAccess')
+function openOwner() {
+  byId('ownerLabel').hidden = signedIn
+  byId('ownerPassword').disabled = signedIn
+  byId('ownerSubmit').textContent = signedIn?'Sign out':'Sign in'
+  byId('ownerStatus').textContent = ''
+  ownerDialog.showModal()
+  if (!signedIn) byId('ownerPassword').focus()
+}
+ownerDialog.onclose = () => byId('ownerForm').reset()
+byId('ownerForm').onsubmit = async event => {
+  event.preventDefault()
+  const logout = signedIn
+  const submit = byId('ownerSubmit')
+  submit.disabled = true
+  try {
+    const result = await fetch('/.netlify/functions/owner',{
+      method:'POST', headers:{'Content-Type':'application/json','x-qr-owner':'1'},
+      body:JSON.stringify(logout?{logout}:{password:byId('ownerPassword').value})
+    })
+    if (!result.ok) throw Error(result.status===401?'Incorrect password.':result.status===429?'Try again in a minute.':'Access unavailable.')
+    await checkService()
+    if (!owner || signedIn===logout) throw Error('Could not verify access. Check cookies and try again.')
+    ownerDialog.close()
+  } catch (error) { byId('ownerStatus').textContent = error.message }
+  finally { submit.disabled = false }
+}
+byId('creditButton').onclick = async () => {
+  if (!ready) await checkService()
+  if (owner) return openOwner()
   openWallet()
-  if (!paid || !ready) checkService()
 }
 if (location.hash === '#credits') byId('creditButton').click()
 
@@ -929,6 +966,7 @@ generate.onclick = () => runArt(async () => {
     setFrame(frameImage,initialSign,local)
     return null
   }
+  if (owner && !signedIn) { openOwner(); return null }
   if (qrMode()!=='upload') {
     // Let users finish the illustration first. A sample cannot be exported.
     const value=content()
@@ -937,6 +975,7 @@ generate.onclick = () => runArt(async () => {
   if (!prompt) throw Error('Describe the artwork first.')
   if (paid && !hasCredits()) { openWallet(); return null }
   const headers = {'Content-Type':'application/json'}
+  if (owner) headers['x-qr-owner'] = '1'
   if (paid) {
     headers.Authorization = 'Bearer '+await token()
     headers['x-generation-id'] = crypto.randomUUID()
@@ -946,6 +985,10 @@ generate.onclick = () => runArt(async () => {
     signal:AbortSignal.timeout(130000)
   }).finally(()=>{if (paid) refreshWallet()})
   const data = await response.json().catch(() => ({}))
+  if (owner && response.status===401) {
+    await checkService()
+    if (owner && !signedIn) { openOwner(); return null }
+  }
   if (!response.ok || !data.image) throw Error(data.error || 'Generation failed. Check your AI server.')
   return {src:data.image,generated:true,anchor:data.anchor,qrStyle:data.qrStyle,scene:frameBrief(prompt).scene}
 })

@@ -1,5 +1,6 @@
 import {fold, frameBrief, placedQR} from '../../art-intent.js'
 import {config,services,paidGeneration} from '../lib/credits.mjs'
+import {ownerEnabled,ownerPost,signedIn} from '../lib/owner.mjs'
 
 
 const reply = (data, status = 200) => Response.json(data, {
@@ -142,9 +143,15 @@ export function sandboxImage() {
   return reply({image:'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64'),anchor:0.5})
 }
 
-export default async request => {
-  const env = process.env
+export default request => serveArt(request,process.env)
+export async function serveArt(request,env,send=fetch) {
   const info = config(env)
+  if (ownerEnabled(env)) {
+    const authenticated = signedIn(request,env)
+    if (request.method === 'GET') return reply({ready:true,paid:false,owner:true,signedIn:authenticated})
+    if (!ownerPost(request) || !authenticated) return fail('Sign in to generate.',401)
+    return handleArt(request,env,send)
+  }
   if (request.method === 'GET') return reply(info)
   if (request.method !== 'POST') return fail('POST required.',405)
   if (!info.ready) return fail(info.message,503)
