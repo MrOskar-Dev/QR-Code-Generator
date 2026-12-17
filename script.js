@@ -10,6 +10,8 @@ import { encodeArt, composeArt, locateSign, fitToSign } from './art.js'
 import { designQR, designForFrame, shapes, tile, logoColours, darkInk } from './designer.js'
 import { addPictures } from './motifs.js'
 import { wraps, themes } from './wraps.js'
+import violet from './violet.webp?inline'
+import { registerViolet, examples, exampleSettings } from './showcase.js'
 import { describe } from './brief.js'
 const icons = {
   contact:'M2 4h20v16H2zM11 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M5 17q3-6 7 0M15 9h4m-4 5h4',
@@ -111,6 +113,7 @@ let designer = false
 let motif = 'Butterfly'
 let symbolScale = 1
 const frameTheme = byId('frameTheme')
+registerViolet(violet)
 for (const name of Object.keys(themes)) frameTheme.add(new Option(name,name))
 let extras = {}
 function showFrames(selectFirst=false) {
@@ -481,7 +484,7 @@ function update() {
           const cell = size*symbolScale/(design.qr.modules.size+2*design.offset)
           byId('wrapHint').textContent = cell<4 && byId('format').value==='PNG'
             ? 'Small QR details. Choose SVG for printing.'
-            : 'Transparent background. Test the printed size with a phone.'
+            : fields.wrapper==='Violet' ? 'Test the printed size with a phone.' : 'Transparent background. Test the printed size with a phone.'
         }
         svg = design.svg
       } else svg = makeSVG(text, fields.ink, fields.paper, size, logo, position)
@@ -778,15 +781,23 @@ function switchMode(next, design = false) {
   else controls()
   update()
 }
-for (const mode of ['classic','designer','art']) {
-  byId(mode).onclick=()=>{
-    switchMode(mode==='art',mode==='designer')
-    // Reopen the same workspace on refresh without adding browser history entries.
-    if (['','#art','#designer','#santa','#classic'].includes(location.hash)) {
-      try { history.replaceState(history.state,'','#'+mode) } catch { /* local file preview */ }
-    }
+const modes = ['classic','designer','art']
+function navigate(mode,save=true) {
+  const home = mode==='home'
+  const wasHome = document.body.classList.contains('welcome')
+  document.body.classList.toggle('welcome',home)
+  if (!home) switchMode(mode==='art',mode==='designer')
+  for (const id of modes) byId(id).setAttribute('aria-pressed',id===mode)
+  if (save && location.hash!=='#'+mode) {
+    try { history[wasHome && !home?'pushState':'replaceState'](history.state,'','#'+mode) }
+    catch { /* offline file */ }
   }
+  if (wasHome!==home) window.scrollTo(0,0)
 }
+for (const mode of modes) byId(mode).onclick=()=>navigate(mode)
+byId('homeLink').onclick=event=>{event.preventDefault();navigate('home')}
+byId('startQR').onclick=()=>navigate('classic')
+byId('discoverAI').onclick=()=>navigate('art')
 
 const ideas = [
   'A playful golden retriever holding a blank sign in its mouth, sticker illustration.',
@@ -997,8 +1008,45 @@ const initialMode = location.hash
 if (['#art','#designer','#santa'].includes(initialMode)) {
   window.addEventListener('load',()=>requestAnimationFrame(()=>window.scrollTo(0,0)),{once:true})
 }
-if (initialMode === '#art' || /[?&](login|checkout)=/.test(location.search)) switchMode(true)
-if (initialMode === '#designer' || initialMode === '#santa') switchMode(false,true)
+function route() {
+  const hash = location.hash.slice(1)
+  const mode = hash==='santa' ? 'designer' : hash==='credits' ? 'art' : hash
+  navigate(modes.includes(mode) ? mode : !hash && /[?&](login|checkout)=/.test(location.search) ? 'art' : 'home',false)
+}
+window.addEventListener('hashchange',route)
+route()
+let selectedExample
+for (const item of examples) {
+  const button = document.createElement('button')
+  const image = new Image()
+  image.alt = item.name
+  image.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(designQR('https://makeitqr.com/',exampleSettings(item),960).svg)
+  button.append(image)
+  button.setAttribute('aria-pressed','false')
+  button.onclick = () => {
+    selectedExample = item
+    for (const choice of byId('exampleChoices').children) choice.setAttribute('aria-pressed',choice===button)
+    byId('exampleImage').src = image.src
+    byId('exampleImage').alt = item.name+' frame with a QR code linking to makeitqr.com'
+    byId('exampleLabel').textContent = item.name==='Violet' ? '✦  AI artwork' : item.name+' · Designer'
+    byId('exampleStage').style.background = item.tint
+  }
+  byId('exampleChoices').append(button)
+  if (!selectedExample) button.click()
+}
+byId('useExample').onclick=()=>{
+  editProject(true)
+  frameTheme.value = selectedExample.theme
+  showFrames()
+  const {shape:pattern,motif:picture,wrapper,...settings} = exampleSettings(selectedExample)
+  for (const input of byId('wrappers').querySelectorAll('input')) input.checked=input.value===wrapper
+  for (const [key,value] of Object.entries(settings)) form.elements.namedItem(key).value=value
+  shape=pattern
+  motif=picture
+  navigate('designer')
+  panel='content'
+  update()
+}
 initHistory()
 
 

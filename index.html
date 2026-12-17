@@ -27,9 +27,9 @@
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body class="welcome">
 <header><div class="bar">
-  <h1 aria-label="MakeItQR"><img src="./mark.svg" alt="" width="36" height="36"><span>MakeIt<b>QR</b></span></h1>
+  <h1 aria-label="MakeItQR"><a href="#home" id="homeLink" aria-label="MakeItQR home"><img src="./mark.svg" alt="" width="36" height="36"><span>MakeIt<b>QR</b></span></a></h1>
   <div class="modes" role="group" aria-label="Design mode">
     <button id="classic" aria-pressed="true"><i data-icon="qr"></i>Classic</button>
     <button id="designer" aria-pressed="false"><i data-icon="brush"></i>Designer</button>
@@ -47,6 +47,28 @@
   <a id="openChrome" hidden>Open in Chrome</a>
 </aside>
 <main>
+  <div id="welcome">
+    <div class="intro">
+      <div class="introLabel"><i data-icon="spark"></i> Free QR code generator</div>
+      <h2>QR codes with<br><em>character.</em></h2>
+      <p>Share a link, your Wi-Fi or a contact in one scan. Pick a frame, add your logo and download your code for free.</p>
+      <div class="introActions">
+        <button id="startQR">Create a QR code <span aria-hidden="true">→</span></button>
+        <button id="useExample"><i data-icon="brush"></i>Use this frame</button>
+      </div>
+      <div class="aiSpot">
+        <button id="discoverAI"><i data-icon="spark"></i>AI QR <span>Private preview</span></button>
+        <p>Describe a scene and AI draws a frame around your code. Try our purple monster in Designer for free.</p>
+      </div>
+    </div>
+    <div class="examples">
+      <div id="exampleStage">
+        <img id="exampleImage" width="600" height="600" alt="">
+        <span id="exampleLabel" aria-live="polite"></span>
+      </div>
+      <div id="exampleChoices" role="group" aria-label="Choose an example frame"></div>
+    </div>
+  </div>
   <div class="workspace">
     <div class="editColumn">
     <form id="editor" novalidate>
