@@ -146,7 +146,7 @@ export function sandboxImage() {
 export default request => serveArt(request,process.env)
 export async function serveArt(request,env,send=fetch) {
   const info = config(env)
-  if (ownerEnabled(env)) {
+  if (ownerEnabled(env,request)) {
     const authenticated = signedIn(request,env)
     if (request.method === 'GET') return reply({ready:true,paid:false,owner:true,signedIn:authenticated})
     if (!ownerPost(request) || !authenticated) return fail('Sign in to generate.',401)

@@ -8,8 +8,14 @@ const matches = (a,b) => timingSafeEqual(digest(a),digest(b))
 const sign = (env,expiry) => createHmac('sha256',env.QR_OWNER_PASSWORD)
   .update('qr-owner-v1:'+expiry).digest('base64url')
 
-export function ownerEnabled(env) {
-  return env.CONTEXT === 'production' && !!env.OPENAI_API_KEY?.trim() &&
+export function ownerEnabled(env,request) {
+  // Netlify provides URL at runtime. Keep owner access on the primary origin only.
+  if (!env.URL || (env.CONTEXT && env.CONTEXT !== 'production')) return false
+  try {
+    const site = new URL(env.URL)
+    if (site.protocol !== 'https:' || new URL(request.url).origin !== site.origin) return false
+  } catch { return false }
+  return !!env.OPENAI_API_KEY?.trim() &&
     env.QR_OWNER_PASSWORD?.trim().length >= 24 && !config(env).ready
 }
 
@@ -25,7 +31,7 @@ export function ownerPost(request) {
 }
 
 export async function login(request,env) {
-  if (!ownerEnabled(env) || !ownerPost(request)) return reply({error:'Access denied.'},403)
+  if (!ownerEnabled(env,request) || !ownerPost(request)) return reply({error:'Access denied.'},403)
   const data = await request.json().catch(()=>null)
   const logout = data?.logout === true
   if (!logout && (typeof data?.password !== 'string' || !matches(data.password,env.QR_OWNER_PASSWORD)))
