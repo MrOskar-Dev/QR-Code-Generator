@@ -633,6 +633,70 @@ main{padding-top:24px}
 
 #homeLink{display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit}
 #welcome{display:none}
+#homeMore{display:none}
+.welcome #homeMore{display:block}
+.welcome .aiSpot #jumpDemo{margin-top:10px;color:var(--accent);min-height:32px}
+.benefits,.steps{list-style:none;padding:0;margin:0}
+.benefits{display:grid;grid-template-columns:repeat(4,1fr);background:var(--tint);border-radius:18px;padding:22px 10px;font-weight:650;text-align:center}
+.benefits li:before{content:'✓';color:var(--accent);margin-right:8px;font-weight:800}
+.homeBlock{padding:clamp(42px,6vw,80px) 0;border-bottom:1px solid var(--line)}
+.homeBlock h2{font-size:clamp(30px,4vw,48px);letter-spacing:-.05em;line-height:1.08;text-wrap:balance}
+.homeBlock p{color:var(--muted);font-size:17px;line-height:1.55;margin-top:14px}
+.homeBlock .eyebrow{color:var(--accent);font-size:13px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;margin:0 0 13px}
+.homeBlock .homeAction{background:var(--primary);border-radius:13px;color:white;min-height:48px;padding:0 22px;margin-top:24px;font-size:16px}
+.homeBlock .homeAction:hover{background:#5900ab;color:white}
+#frameDemo{display:grid;grid-template-columns:1fr 44%;align-items:center;gap:8%}
+#frameDemo small{display:block;margin-top:12px}
+#demoPrompts,.compareLinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+#demoPrompts button{min-height:40px;border:1px solid var(--line);padding:0 15px;border-radius:40px}
+#demoPrompts button[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--accent)}
+#demoText{font-style:italic;min-height:3.1em;color:var(--text)}
+#compare{position:relative;aspect-ratio:1;border-radius:7%;overflow:hidden;isolation:isolate;box-shadow:0 0 0 1px var(--line)}
+#compare img,#compare input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#beforeImage{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#compare span{position:absolute;top:0;bottom:0;left:var(--split);width:3px;transform:translateX(-50%);background:white;box-shadow:0 0 6px #14122e50;color:transparent}
+#compare span:before{content:'↔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;box-shadow:0 1px 12px #15133540;width:44px;height:44px;display:grid;place-items:center;color:var(--primary);font-size:24px;font-weight:bold}
+#compare:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:5px}
+#compare input{cursor:ew-resize;opacity:0;touch-action:pan-y;padding:0}
+.compareLinks{justify-content:space-between;margin-top:8px}
+.compareLinks button{color:var(--accent);min-height:40px;padding:0 8px}
+.homeGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:32px}
+.homeGrid button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:12px;align-items:baseline}
+.homeGrid button img{grid-column:1/-1;width:100%;height:auto;aspect-ratio:1;border-radius:20px}
+.homeGrid button:hover img{outline:2px solid var(--accent);outline-offset:3px}
+.homeGrid strong{font-size:18px;letter-spacing:-.025em}
+.homeGrid button span{color:var(--accent)}
+.steps li{padding:25px;background:var(--soft);border-radius:20px}
+.steps svg{width:32px;height:32px;color:var(--accent)}
+.steps h3{margin:16px 0 0;font-size:21px;letter-spacing:-.04em}
+.steps p{font-size:16px;margin-top:6px}
+.questions{max-width:810px;margin:auto;border:0}
+.questions h2{margin-bottom:26px}
+.questions details{border-top:1px solid var(--line)}
+.questions summary{cursor:pointer;font-size:18px;padding:20px 0;font-weight:650}
+.questions p{margin:0 0 20px}
+@media(max-width:1100px){
+  .homeGrid button{grid-template-columns:1fr;gap:6px}
+  .homeGrid button img{margin-bottom:4px}
+}
+@media(max-width:800px){
+  .welcome .aiSpot #jumpDemo{margin:8px auto 0}
+  .benefits{grid-template-columns:1fr 1fr;font-size:14px;gap:12px 2px;padding:18px 6px}
+  #frameDemo{grid-template-columns:1fr;gap:20px}
+  .homeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px;margin-top:22px}
+  .homeGrid button{align-content:start}
+  .homeGrid button img{border-radius:14px}
+  .homeGrid strong{font-size:16px}
+  .homeGrid button span{font-size:13px}
+  .steps{grid-template-columns:1fr;gap:10px}
+  .steps li{padding:16px 14px 16px 58px;position:relative}
+  .steps svg{position:absolute;left:15px;top:18px;width:26px;height:26px}
+  .steps h3{font-size:18px;margin:0}
+  .homeBlock p:not(.eyebrow),.questions summary{font-size:16px}
+  #demoPrompts button{padding:0 12px}
+  #demoText{min-height:0}
+  .homeBlock .homeAction{width:100%;margin-top:16px}
+}
 .welcome .workspace,.welcome #creditButton,.welcome button[form="editor"]{display:none!important}
 .welcome{background:var(--panel)}
 .welcome main{padding-top:0}

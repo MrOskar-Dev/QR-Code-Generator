@@ -58,7 +58,8 @@
       </div>
       <div class="aiSpot">
         <button id="discoverAI"><i data-icon="spark"></i>AI QR <span>Private preview</span></button>
-        <p>Describe a scene and AI draws a frame around your code. Try our purple monster in Designer for free.</p>
+        <p>See a baby dragon, a moon landing or a coffee cup turn into a frame for your code.</p>
+        <button id="jumpDemo">Try the free demo ↓</button>
       </div>
     </div>
     <div class="examples">
@@ -67,6 +68,62 @@
         <span id="exampleLabel" aria-live="polite"></span>
       </div>
       <div id="exampleChoices" role="group" aria-label="Choose an example frame"></div>
+    </div>
+  </div>
+  <div id="homeMore">
+    <ul class="benefits">
+      <li>Free static codes</li><li>No expiry</li><li>No sign-up</li><li>Unlimited scans</li>
+    </ul>
+    <div id="frameDemo" class="homeBlock" role="region" aria-labelledby="demoTitle">
+      <div>
+        <p class="eyebrow">Interactive AI demo</p>
+        <h2 id="demoTitle">One link. Six different looks.</h2>
+        <p>Pick a prompt, then drag the slider to see the difference. Both codes open MakeItQR.</p>
+        <div id="demoPrompts" role="group" aria-label="Choose a sample prompt"></div>
+        <p id="demoText" aria-live="polite"></p>
+        <button class="homeAction" id="demoUse">Use this frame →</button>
+        <small>These examples are ready-made. No credits or uploads needed.</small>
+      </div>
+      <div>
+        <div id="compare">
+          <img id="afterImage" width="600" height="600" alt="">
+          <img id="beforeImage" width="600" height="600" alt="Classic QR for MakeItQR">
+          <span aria-hidden="true">↔</span>
+          <input id="divider" type="range" min="0" max="100" value="35" aria-label="Compare classic and illustrated codes">
+        </div>
+        <div class="compareLinks"><button id="showBefore">← Before</button><button id="showAfter">After →</button></div>
+      </div>
+    </div>
+    <div class="homeBlock">
+      <p class="eyebrow">AI frame gallery</p>
+      <h2>Pick a frame to make your own.</h2>
+      <p>Open any of these designs in Designer. Add your content and choose your colours.</p>
+      <div class="homeGrid" id="frameCards"></div>
+    </div>
+    <div class="homeBlock">
+      <p class="eyebrow">How it works</p>
+      <h2>From idea to first scan.</h2>
+      <ol class="homeGrid steps">
+        <li><i data-icon="qr"></i><h3>01 &nbsp; Choose</h3><p>Paste a link or choose what to share, from a contact to a Wi-Fi network.</p></li>
+        <li><i data-icon="brush"></i><h3>02 &nbsp; Customise</h3><p>Pick a colour, add a logo or try a frame. Check the live preview as you go.</p></li>
+        <li><i data-icon="download"></i><h3>03 &nbsp; Download</h3><p>Save a PNG for your screen or an SVG for print. Test the final size with a phone.</p></li>
+      </ol>
+      <button class="homeAction" id="quickStart">Create a free QR code →</button>
+    </div>
+    <div class="homeBlock">
+      <p class="eyebrow">Out in the world</p>
+      <h2>What will people scan?</h2>
+      <p>Choose a project to open the right form. The sample codes below all lead back here.</p>
+      <div class="homeGrid" id="useCards"></div>
+    </div>
+    <div class="homeBlock questions">
+      <h2>Frequently asked questions</h2>
+      <details><summary>Are QR codes really free?</summary><p>Yes. Create and download static codes in Classic or Designer without an account. Custom AI generation is currently a private preview.</p></details>
+      <details><summary>Do my codes expire?</summary><p>Static codes have no expiry date or scan limit. A website code works as long as its destination stays online at the same address.</p></details>
+      <details><summary>Can I change a link after printing?</summary><p>The address is built into the code. You can update the page at that address. A different address needs a new static code.</p></details>
+      <details><summary>Can I use a QR code for my business?</summary><p>Yes. Add it to menus, packaging or business cards. Use logos, images and content you have permission to share.</p></details>
+      <details><summary>How does AI QR generation work?</summary><p>AI creates artwork from a description and an optional photo. MakeItQR places a separately generated QR code in the frame. The demo uses saved examples so you can try the designs for free.</p></details>
+      <details><summary>Can I add my own logo?</summary><p>Yes. Open Classic, choose Style and upload your logo. Keep the background light and check that your phone can scan the finished design.</p></details>
     </div>
   </div>
   <div class="workspace">

@@ -2,12 +2,14 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
 const read = path => readFileSync('dist/' + path, 'utf8')
+const inlinePhotos = code => code.replace(/\/assets\/[\w-]+\.webp/g,
+  path=>'data:image/webp;base64,'+readFileSync('dist'+path).toString('base64'))
 const html = read('index.html')
   .replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g,'')
   .replace(/src="\/([^"]+\.png)"/g, (_, path) => 'src="data:image/png;base64,' + readFileSync('dist/'+path).toString('base64') + '"')
   .replace(/href="\/([^"]+\.svg)"/, (_, path) => 'href="data:image/svg+xml;base64,' + Buffer.from(read(path)).toString('base64') + '"')
   .replace(/<link rel="stylesheet"[^>]*href="\/([^"]+)"[^>]*>/, (_, path) => '<style>' + read(path) + '</style>')
-  .replace(/<script type="module"[^>]*src="\/([^"]+)"[^>]*><\/script>/, (_, path) => '<script type="module">' + read(path) + '</script>')
+  .replace(/<script type="module"[^>]*src="\/([^"]+)"[^>]*><\/script>/, (_, path) => '<script type="module">' + inlinePhotos(read(path)) + '</script>')
 if (/ (src|href)="\//.test(html)) throw Error('Unexpected external asset')
 writeFileSync('QR-Studio.html', html)
 

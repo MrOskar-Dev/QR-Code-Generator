@@ -11,7 +11,8 @@ import { designQR, designForFrame, shapes, tile, logoColours, darkInk } from './
 import { addPictures } from './motifs.js'
 import { wraps, themes } from './wraps.js'
 import violet from './violet.webp?inline'
-import { registerViolet, examples, exampleSettings } from './showcase.js'
+import { registerViolet, registerFrames, examples, exampleSettings } from './showcase.js'
+import { mountHome } from './home.js'
 import { describe } from './brief.js'
 const icons = {
   contact:'M2 4h20v16H2zM11 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M5 17q3-6 7 0M15 9h4m-4 5h4',
@@ -114,6 +115,8 @@ let motif = 'Butterfly'
 let symbolScale = 1
 const frameTheme = byId('frameTheme')
 registerViolet(violet)
+const frameFiles=import.meta.glob('./artwork/frames/*.webp',{eager:true,query:'?inline',import:'default'})
+registerFrames(name=>frameFiles['./artwork/frames/'+name+'.webp'])
 for (const name of Object.keys(themes)) frameTheme.add(new Option(name,name))
 let extras = {}
 function showFrames(selectFirst=false) {
@@ -484,7 +487,7 @@ function update() {
           const cell = size*symbolScale/(design.qr.modules.size+2*design.offset)
           byId('wrapHint').textContent = cell<4 && byId('format').value==='PNG'
             ? 'Small QR details. Choose SVG for printing.'
-            : fields.wrapper==='Violet' ? 'Test the printed size with a phone.' : 'Transparent background. Test the printed size with a phone.'
+            : fields.wrapper==='Violet' || frameTheme.value==='AI frames' ? 'Test the printed size with a phone.' : 'Transparent background. Test the printed size with a phone.'
         }
         svg = design.svg
       } else svg = makeSVG(text, fields.ink, fields.paper, size, logo, position)
@@ -1034,11 +1037,12 @@ for (const item of examples) {
   byId('exampleChoices').append(button)
   if (!selectedExample) button.click()
 }
-byId('useExample').onclick=()=>{
+byId('useExample').onclick=()=>applyExample(selectedExample)
+function applyExample(item) {
   editProject(true)
-  frameTheme.value = selectedExample.theme
+  frameTheme.value = item.theme
   showFrames()
-  const {shape:pattern,motif:picture,wrapper,...settings} = exampleSettings(selectedExample)
+  const {shape:pattern,motif:picture,wrapper,...settings} = exampleSettings(item)
   for (const input of byId('wrappers').querySelectorAll('input')) input.checked=input.value===wrapper
   for (const [key,value] of Object.entries(settings)) form.elements.namedItem(key).value=value
   shape=pattern
@@ -1047,6 +1051,11 @@ byId('useExample').onclick=()=>{
   panel='content'
   update()
 }
+mountHome(applyExample,type=>{
+  navigate('classic')
+  panel='content'
+  select(type)
+})
 initHistory()
 
 
@@ -1068,7 +1077,7 @@ byId('applyBrief').onclick = () => {
   if (match.frame) {
     frameTheme.value = match.frame.theme
     showFrames()
-    form.elements.namedItem('wrapper').value = match.frame.name
+    for (const input of byId('wrappers').querySelectorAll('input')) input.checked=input.value===match.frame.name
     extras = {shades:match.shades, beach:match.beach}
   }
   if (match.motif) {
