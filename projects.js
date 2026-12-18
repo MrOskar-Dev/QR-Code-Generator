@@ -1,8 +1,10 @@
+import {mountLibrary} from './project-library.js'
+import {payload,makeSVG} from './qr.js'
+import {designQR} from './designer.js'
 import {accountClient} from './account-client.js'
 
 const el=id=>document.getElementById(id)
 const table='qr_projects'
-const batch=20
 const inputs={
   link:'url',text:'message',wifi:'ssid security',phone:'phone',sms:'sms smsBody',
   whatsapp:'whatsapp whatsappBody',email:'address subject body',payment:'paymentUrl',
@@ -42,23 +44,36 @@ export function projectData(data) {
   return result
 }
 
-export function mountProjects({snapshot,restore,clear},createClient=accountClient) {
-  const dialog=el('projects'),note=el('projectNote'),list=el('projectList'),name=el('projectName')
+export function projectThumbnail(raw){
+  const data=projectData(raw)
+  const {fields,kind,position,logo}=data
+  if(kind==='wifi' && fields.security!=='nopass') return null
+  const value=payload(kind,fields)
+  if(!value) throw Error('Missing QR content.')
+  const svg=data.designer
+    ? designQR(value,{...fields,shape:data.shape,motif:data.motif,wrapper:data.wrapper,extras:data.extras,position},512,logo).svg
+    : makeSVG(value,fields.ink,fields.paper,512,logo,position)
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+}
+
+export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail,navigate},createClient=accountClient) {
+  const dialog=el('projects'),note=el('projectNote'),name=el('projectName')
   const params=new URLSearchParams(location.search)
   let returning=params.has('login') || params.has('code') || params.has('error_description')
-  let client,uid,active,loading=false,generation=0,google=false
+  let client,uid,active,loading=false,google=false
   let intent='library',connecting
   function header(signedIn){
     el('login').hidden=el('register').hidden=signedIn
-    el('myCodes').hidden=!signedIn
+    el('profile').hidden=!signedIn
+    if(!signedIn) el('profile').open=false
   }
   const message=text=>{note.textContent=text}
   const reset=()=>{active=null; name.value=''}
   el('editor').addEventListener('reset',reset)
   function clearSession(){
     header(false)
-    generation++
-    list.replaceChildren()
+    library.hide()
+    if(location.hash==='#my-qr-codes') navigate('home')
     el('projectEmail').textContent=''
     el('projectAccount').hidden=true
     if(active) clear()
@@ -88,48 +103,26 @@ export function mountProjects({snapshot,restore,clear},createClient=accountClien
     catch(error){message(error instanceof Error ? error.message : 'Could not access projects. Please try again.')}
     finally{loading=false;dialog.removeAttribute('aria-busy')}
   }
-  function row(item){
-    const line=document.createElement('div')
-    const open=document.createElement('button'),remove=document.createElement('button')
-    open.textContent=item.name
-    open.title='Open '+item.name
-    open.onclick=()=>run(async()=>{
-      const id=uid
-      const {data,error}=await client.from(table).select('project').eq('id',item.id).eq('owner_id',id).single()
-      if(error || id!==uid) throw Error('Could not open this project. Refresh your list.')
-      const project=projectData(data.project)
-      if (!confirm('Open “'+item.name+'”? This will replace the current editor contents.')) return
+  const library=mountLibrary({
+    thumbnail,
+    async account(){
+      const authClient=await connect()
+      const {data:{session}}=await authClient.auth.getSession()
+      return {client:authClient,owner:session?.user.id}
+    },
+    async edit(item,valid){
+      const project=projectData(item.project)
+      if(document.querySelector('#status.live') &&
+        !confirm('Open "'+item.name+'"? This will replace the current editor contents.')) return
+      if(!valid()) return
       await restore(project)
       active=item.id
       name.value=item.name
-      dialog.close()
-    })
-    remove.textContent='Delete'
-    remove.setAttribute('aria-label','Delete '+item.name)
-    remove.onclick=()=>run(async()=>{
-      if(!confirm('Permanently delete “'+item.name+'” from your account?')) return
-      const {error}=await client.from(table).delete().eq('id',item.id).eq('owner_id',uid).select('id').single()
-      if(error) throw Error('Could not delete this project.')
-      if(item.id===active) reset()
-      saveOptions()
-      await refresh()
-    })
-    line.append(open,remove)
-    return line
-  }
-  async function refresh(more=false){
-    const check=++generation
-    if(!more) list.replaceChildren()
-    const start=list.childElementCount
-    el('moreCodes').hidden=true
-    const {data,error}=await client.from(table).select('id,name').eq('owner_id',uid)
-      .order('created_at',{ascending:false}).order('id').range(start,start+batch)
-    if(check!==generation) return
-    if(error) throw Error('Could not load your projects. Check your connection and reopen My QR Codes.')
-    list.append(...data.slice(0,batch).map(row))
-    el('moreCodes').hidden=data.length<=batch
-    if(!list.childElementCount && !note.textContent) message('No saved codes yet. Create a code in Classic or Designer, then choose Save.')
-  }
+    },
+    removed(id){if(active===id) reset()},
+    renamed(id,value){if(active===id) name.value=value},
+    login(){open('login')}
+  })
   async function save(copy){
     if(!name.value.trim()){name.focus();throw Error('Give your project a name.')}
     const project=snapshot()
@@ -144,7 +137,7 @@ export function mountProjects({snapshot,restore,clear},createClient=accountClien
     el('projectsTitle').textContent='My QR Codes'
     el('projectSaveRow').hidden=true
     message('Saved to My QR Codes.')
-    await refresh()
+    el('viewLibrary').hidden=false
   }
   async function sync(){
     const {data:{session}}=await client.auth.getSession()
@@ -168,9 +161,14 @@ export function mountProjects({snapshot,restore,clear},createClient=accountClien
     el('projectEmail').textContent=session.user.email
     el('projectSaveRow').hidden=true
     el('projectsTitle').textContent=intent==='save'?'Save project':'My QR Codes'
-    if(intent!=='save') return refresh()
-    list.replaceChildren()
-    el('moreCodes').hidden=true
+    el('viewLibrary').hidden=intent==='save'
+    if(intent!=='save'){
+      if(!returning){
+        dialog.close()
+        navigate('my-qr-codes')
+      }else el('projectsTitle').textContent='Signed in'
+      return
+    }
     saveOptions()
     if(!el('projectSaveRow').hidden){
       if(!name.value) name.value='QR code '+new Date().toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})
@@ -188,9 +186,12 @@ export function mountProjects({snapshot,restore,clear},createClient=accountClien
         google=config.google
         client=await createClient(config)
         client.auth.onAuthStateChange((event,session)=>{
-          if(uid && session?.user.id!==uid) clearSession()
+          const changed=uid!==session?.user.id
+          if(uid && changed) clearSession()
+          uid=session?.user.id
+          el('projectEmail').textContent=session?.user.email || ''
           header(!!session?.user)
-          if(dialog.open && !loading && ['SIGNED_IN','SIGNED_OUT'].includes(event)) setTimeout(()=>run(sync),0)
+          if(changed && dialog.open && !loading && ['SIGNED_IN','SIGNED_OUT'].includes(event)) setTimeout(()=>run(sync),0)
         })
         return client
     })().finally(()=>{connecting=null})
@@ -200,6 +201,7 @@ export function mountProjects({snapshot,restore,clear},createClient=accountClien
       if(!dialog.open) dialog.showModal()
       return
     }
+    el('viewLibrary').hidden=true
     intent=mode
     el('projectGuest').hidden=el('projectAccount').hidden=true
     el('projectsTitle').textContent=mode==='register'?'Register':mode==='login'?'Log in':mode==='save'?'Save project':'My QR Codes'
@@ -233,20 +235,35 @@ export function mountProjects({snapshot,restore,clear},createClient=accountClien
   })
   el('projectLogout').onclick=()=>run(async()=>{
     const {error}=await client.auth.signOut({scope:'local'})
-    if(error) throw Error('Sign-out failed. Try again.')
+    if(error){alert('Sign-out failed. Try again.');return}
     clearSession()
     dialog.close()
   })
   el('projectSaveRow').onsubmit=event=>{event.preventDefault();return run(()=>save(false))}
   el('saveCopy').onclick=()=>run(()=>save(true))
-  el('moreCodes').onclick=()=>run(()=>refresh(true))
   el('login').onclick=()=>open('login')
   el('register').onclick=()=>open('register')
-  el('myCodes').onclick=()=>open()
+  const profile=el('profile')
+  for(const id of ['myCodes','viewLibrary']) el(id).onclick=event=>{
+    event.preventDefault()
+    profile.open=false
+    dialog.close()
+    navigate('my-qr-codes')
+  }
+  window.addEventListener('click',event=>{
+    if(profile.open && !profile.contains(event.target)) profile.open=false
+  })
+  window.addEventListener('keydown',event=>{
+    if(profile.open && event.key==='Escape'){
+      profile.open=false
+      profile.querySelector('summary').focus()
+    }
+  })
   el('saveProject').onclick=()=>open('save')
   window.addEventListener('focus',()=>{
     if(dialog.open && client && !uid && !loading) run(sync)
   })
   if(returning) open()
   else if(location.protocol!=='file:') connect().catch(()=>{}) // Retry on demand when back online.
+  return library
 }

@@ -3,13 +3,34 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {PGlite} from '@electric-sql/pglite'
 import {accountConfig} from './netlify/functions/account.mjs'
-import {mountProjects,projectData} from './projects.js'
+import {mountProjects,projectData,projectThumbnail} from './projects.js'
 import {accountClient} from './account-client.js'
+import {projectPage} from './project-library.js'
+
+test('saved Classic and Designer codes render distinct local SVGs and protected Wi-Fi has no fake QR',()=>{
+  const fields={ink:'#17172b',paper:'#ffffff',accent:'#6941da',frame:'Corners',eyes:'Soft',mask:'auto',url:'https://example.org/'}
+  const project={version:1,kind:'link',fields}
+  const classic=projectThumbnail(project)
+  const designer=projectThumbnail({...project,designer:true,shape:'Flow',motif:'None'})
+  for(const image of [classic,designer]) assert.match(decodeURIComponent(image),/^data:image\/svg\+xml;charset=utf-8,<svg/)
+  assert.notEqual(classic,designer)
+  assert.equal(projectThumbnail({version:1,kind:'wifi',fields:{ssid:'Test',security:'WPA'}}),null)
+})
+
+test('library filters all owner projects server-side before pagination and stabilises ties',()=>{
+  const calls=[]
+  const query=new Proxy({}, {get:(_,op)=>(...args)=>{calls.push([op,...args]);return query}})
+  projectPage(query,'owner','50%_','name',12)
+  assert.deepEqual(calls.slice(2),[
+    ['eq','owner_id','owner'],['ilike','name','%50\\%\\_%'],
+    ['order','name',{ascending:true}],['order','id'],['range',12,23]
+  ])
+})
 
 test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
   const elements={}
   const element=()=>({value:'',textContent:'',childElementCount:0,
-    addEventListener(){},setAttribute(){},removeAttribute(){},replaceChildren(){},
+    addEventListener(){},setAttribute(){},removeAttribute(){},replaceChildren(){this.childElementCount=0},
     showModal(){this.open=true},close(){this.open=false},focus(){},select(){},
     append(){this.childElementCount++}})
   const get=id=>elements[id]??=element()
@@ -34,12 +55,14 @@ test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
     },
     from(){return {
       insert(values){saved=values;return this},select(){return this},eq(){return this},order(){return this},
-      single(){return {data:{id:'qr'}}},range(){return {data:[{id:'qr',name:saved.name}]}}
+      single(){return {data:{id:'qr'}}},range(){return {count:1,data:[{id:'qr',name:saved.name,project:saved.project,created_at:'2026-01-05'}]}}
     }}
   }
-  mountProjects({snapshot:()=>({kind:'text'}),clear(){}},async()=>client)
+  let route,preview
+  const library=mountProjects({snapshot:()=>({kind:'text'}),clear(){},
+    navigate(mode){route=mode},thumbnail(project){preview=project;return 'sample'}},async()=>client)
   await tick()
-  assert.equal(get('myCodes').hidden,true)
+  assert.equal(get('profile').hidden,true)
   for(const [id,title] of [['register','Create your account'],['login','Log in'],['saveProject','Log in to save']]){
     get(id).onclick()
     await tick()
@@ -51,16 +74,32 @@ test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
   focus()
   await tick()
   assert.equal(get('login').hidden,true)
-  assert.equal(get('myCodes').hidden,false)
+  assert.equal(get('profile').hidden,false)
   assert.equal(get('projectSaveRow').hidden,false)
   assert.match(get('projectName').value,/^QR code /)
   get('projectName').value='Cafe'
   await get('projectSaveRow').onsubmit({preventDefault(){}})
   assert.deepEqual(saved,{name:'Cafe',project:{kind:'text'}})
   assert.equal(get('projectNote').textContent,'Saved to My QR Codes.')
+  get('myCodes').onclick({preventDefault(){}})
+  assert.equal(route,'my-qr-codes')
+  assert.equal(get('projects').open,false)
+  await library.show()
+  assert.equal(get('projectList').childElementCount,1)
+  assert.equal(get('libraryStatus').textContent,'1 project')
+  assert.deepEqual(preview,saved.project)
+  let resolvePage
+  client.from=()=>({select(){return this},eq(){return this},order(){return this},
+    range(){return new Promise(resolve=>{resolvePage=resolve})}})
+  const pending=library.load()
+  await tick()
   await get('projectLogout').onclick()
+  resolvePage({count:1,data:[{id:'qr',name:'Private',created_at:'2026-01-05'}]})
+  await pending
   assert.equal(get('register').hidden,false)
-  assert.equal(get('myCodes').hidden,true)
+  assert.equal(get('profile').hidden,true)
+  assert.equal(get('projectList').childElementCount,0)
+  assert.equal(get('library').hidden,true)
 })
 
 test('Google login requests PKCE and the configured MakeItQR redirect without payments',async()=>{

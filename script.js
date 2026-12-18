@@ -788,14 +788,32 @@ function switchMode(next, design = false) {
   update()
 }
 const modes = ['classic','designer','art']
+const siteTitle=document.title
+let projectPages,previousMode='home'
 function navigate(mode,save=true) {
+  const library=mode==='my-qr-codes'
+  const leaving=document.body.classList.contains('inLibrary')
+  document.body.classList.toggle('inLibrary',library)
+  document.title=library?'My QR Codes | MakeItQR':siteTitle
+  if(library){
+    for(const id of modes) byId(id).setAttribute('aria-pressed','false')
+    if(!leaving) previousMode=document.body.classList.contains('welcome')?'home':artistic?'art':designer?'designer':'classic'
+    if(save && location.hash!=='#my-qr-codes') history.pushState({libraryFrom:previousMode},'','#my-qr-codes')
+    window.scrollTo(0,0)
+    projectPages?.show()
+    return
+  }
+  if(leaving){
+    projectPages?.hide()
+    window.scrollTo(0,0)
+  }
   const home = mode==='home'
   const wasHome = document.body.classList.contains('welcome')
   document.body.classList.toggle('welcome',home)
   if (!home) switchMode(mode==='art',mode==='designer')
   for (const id of modes) byId(id).setAttribute('aria-pressed',id===mode)
   if (save && location.hash!=='#'+mode) {
-    try { history[wasHome && !home?'pushState':'replaceState'](history.state,'','#'+mode) }
+    try { history[!leaving && wasHome && !home?'pushState':'replaceState'](history.state,'','#'+mode) }
     catch { /* offline file */ }
   }
   if (wasHome!==home) window.scrollTo(0,0)
@@ -1018,7 +1036,7 @@ function route() {
   if (/[?&](login|code|error_description)=/.test(location.search)) return navigate('home',false)
   const hash = location.hash.slice(1)
   const mode = hash==='santa' ? 'designer' : hash==='credits' ? 'art' : hash
-  navigate(modes.includes(mode) ? mode : !hash && /[?&](login|checkout)=/.test(location.search) ? 'art' : 'home',false)
+  navigate(modes.includes(mode) || mode==='my-qr-codes' ? mode : !hash && /[?&](login|checkout)=/.test(location.search) ? 'art' : 'home',false)
 }
 window.addEventListener('hashchange',route)
 route()
@@ -1062,7 +1080,18 @@ mountHome(applyExample,type=>{
 })
 initHistory()
 
-mountProjects({
+byId('libraryBack').onclick=()=>{
+  if(history.state?.libraryFrom && history.length>1) history.back()
+  else navigate(previousMode)
+}
+byId('libraryCreate').onclick=()=>{
+  if(busy || loading){byId('libraryStatus').textContent='Wait for your current design to finish.';return}
+  if(current && !confirm('Start a new code? Unsaved editor changes will be lost.')) return
+  form.reset()
+  navigate('classic')
+}
+projectPages=mountProjects({
+  navigate,
   snapshot(){
     if(artistic || aiResult()) throw Error('Cloud saving supports Classic and Designer, including built-in frames. Generated artwork stays on this device.')
     if(!current || busy || loading) return null
@@ -1112,6 +1141,7 @@ mountProjects({
 })
 
 
+if(document.body.classList.contains('inLibrary')) projectPages.show()
 const brief = byId('brief')
 function matchBrief() {
   const {layers} = describe(brief.value)
