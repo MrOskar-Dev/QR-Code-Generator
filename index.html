@@ -36,7 +36,9 @@
     <button id="art" aria-pressed="false"><i data-icon="spark"></i>AI QR</button>
   </div>
   <div class="tools">
-    <button id="myCodes" aria-controls="projects" aria-haspopup="dialog" aria-label="My QR Codes"><i data-icon="qr"></i><span>My QR Codes</span></button>
+    <button id="login" aria-controls="projects" aria-haspopup="dialog">Log in</button>
+    <button id="register" aria-controls="projects" aria-haspopup="dialog">Register</button>
+    <button id="myCodes" hidden aria-controls="projects" aria-haspopup="dialog" aria-label="My QR Codes"><i data-icon="qr"></i><span>My QR Codes</span></button>
     <button id="creditButton" aria-haspopup="dialog" aria-controls="wallet">AI credits</button>
     <button type="reset" form="editor" aria-label="Reset" title="Reset"><i data-icon="reset"></i></button>
     <button id="help" aria-label="Help"><i data-icon="help"></i>Help</button>
@@ -332,13 +334,15 @@
       <div class="exports">
         <label>Format<select id="format" form="editor"><option>PNG</option><option>SVG</option></select></label>
       </div>
-      <a id="download" aria-disabled="true"><i data-icon="download"></i><b id="downloadLabel">Download</b><span>QR code</span></a>
+      <div class="qrActions">
+        <a id="download" aria-disabled="true"><i data-icon="download"></i><b id="downloadLabel">Download</b><span>QR code</span></a>
+        <button id="saveProject" type="button" disabled aria-haspopup="dialog" aria-controls="projects" title="Save project to your account">Save</button>
+      </div>
       </div>
       <small id="hint">Add content to download.</small>
       <div id="fileTools" hidden>
-        <button id="saveProject">Save project</button>
         <button id="sendDesign" hidden>Share</button>
-        <button id="otherSave">Save options</button>
+        <button id="otherSave">File options</button>
       </div>
       <p id="exportError" role="alert"></p>
     </section>
@@ -386,16 +390,16 @@
 <dialog id="projects" aria-labelledby="projectsTitle">
   <div class="heading"><h2 id="projectsTitle">My QR Codes</h2><button aria-label="Close projects"><i data-icon="close"></i></button></div>
   <div id="projectGuest" hidden>
-    <p>Sign in to save a QR code and edit it on another device. Creating and downloading codes is still free without an account.</p>
+    <p id="projectIntro"></p>
     <button id="projectGoogle">Continue with Google</button>
   </div>
   <div id="projectAccount" hidden>
     <div class="heading"><small id="projectEmail"></small><button id="projectLogout">Sign out</button></div>
-    <div id="projectSaveRow" hidden>
+    <form id="projectSaveRow" hidden>
       <label>Project name<input id="projectName" maxlength="100" autocomplete="off" placeholder="e.g. Café menu"></label>
       <small id="saveDisclosure"></small>
-      <div class="heading"><button id="projectSave">Save project</button><button id="saveCopy" hidden>Save as new</button></div>
-    </div>
+      <div class="heading"><button id="projectSave" type="submit">Save</button><button id="saveCopy" type="button" hidden>Save as new</button></div>
+    </form>
     <div id="projectList"></div>
     <button id="moreCodes" hidden>Load more</button>
   </div>

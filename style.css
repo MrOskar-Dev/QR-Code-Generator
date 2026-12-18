@@ -91,7 +91,21 @@ small,.logo>span:first-child,#availability,footer,dialog p{font-weight:400;color
 #waves{position:absolute;inset:0;height:100%;width:100%;fill:none;stroke:#ffffff50;stroke-width:.9}
 #preview,#empty{position:relative;width:min(84%,218px);aspect-ratio:1;background:white;border-radius:11px;box-shadow:0 12px 28px #25094740}
 #empty{display:grid;place-items:center;text-align:center;color:#243759;font-size:14px;padding:20px}
-.saveRow{display:grid;grid-template-columns:1fr 2fr;align-items:end;gap:12px}
+.saveRow{display:grid;grid-template-columns:minmax(76px,1fr) 3fr;align-items:end;gap:10px}
+.qrActions{display:flex;gap:8px;min-width:0}
+.qrActions #download{flex:1;min-width:0}
+.qrActions:has(#saveProject:not([hidden])) #download span{display:none}
+#saveProject{height:48px;border-radius:11px;background:var(--tint);color:var(--accent);border:1px solid currentColor;font-size:15px;padding:0 18px}
+#saveProject:hover:enabled{background:var(--primary);color:white}
+@media(max-width:800px){
+  .qrActions{flex-direction:column;gap:6px}
+  .qrActions #download{flex:none}
+  #saveProject{height:44px}
+}
+@media(min-width:801px) and (max-width:1050px){
+  #saveProject{padding:0 10px}
+  .qrActions #download svg{display:none}
+}
 .raster .saveRow{grid-template-columns:1fr}
 #format{height:48px}
 #download,#generate{height:48px;border-radius:11px;font-size:15px;background:var(--primary);color:white;width:100%}
@@ -555,11 +569,32 @@ main{padding-top:24px}
 #wallet #logout{margin-bottom:0}
 #ownerSubmit{width:100%;height:44px;margin-top:12px;background:var(--primary);color:white}
 #walletNote{font-size:14px}
+#login,#register{white-space:nowrap;color:var(--accent);padding:0 6px}
+#register{background:var(--primary);color:white;border-radius:10px;padding:0 15px}
+#register:hover{background:#5e00b6}
 #myCodes{color:var(--accent);background:var(--tint);border-radius:18px;padding:0 12px;white-space:nowrap;gap:6px}
+@media(max-width:540px),(min-width:801px) and (max-width:1100px){
+  .tools{gap:4px}
+  .tools #help{font-size:0;gap:0}
+  #register,#login{font-size:13px;padding:0 7px}
+}
+@media(max-width:420px){
+  .bar:has(#register:not([hidden])) h1 span{display:none}
+}
+@media(max-width:360px){
+  .tools:has(#register:not([hidden])){gap:1px}
+  .tools:has(#register:not([hidden])) button{min-width:30px}
+  .artistic #creditButton{font-size:11px;padding:0 3px}
+}
 body:not(.artistic) #creditButton{display:none}
 #projects{max-height:88dvh;overflow:auto}
 #projects .heading{justify-content:space-between;gap:12px}
 #projects button{min-height:40px;color:var(--accent)}
+#projects :is(#projectLogout,#saveCopy,#moreCodes,#projectList button){width:auto;height:auto;padding:6px 10px}
+#projectLogout{flex:none}
+#projects #projectSave{width:auto;flex:1}
+#projectIntro{margin:14px 0 6px;color:var(--muted)}
+#projectSaveRow{box-shadow:none}
 #projects p,#projects small{overflow-wrap:anywhere}
 #projects p:empty{display:none}
 #projects #projectGoogle,#projects #projectSave{color:white;background:var(--primary);padding:0 16px;border-radius:10px;margin:10px 0}

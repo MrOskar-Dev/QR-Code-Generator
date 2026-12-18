@@ -3,8 +3,65 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {PGlite} from '@electric-sql/pglite'
 import {accountConfig} from './netlify/functions/account.mjs'
-import {projectData} from './projects.js'
+import {mountProjects,projectData} from './projects.js'
 import {accountClient} from './account-client.js'
+
+test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
+  const elements={}
+  const element=()=>({value:'',textContent:'',childElementCount:0,
+    addEventListener(){},setAttribute(){},removeAttribute(){},replaceChildren(){},
+    showModal(){this.open=true},close(){this.open=false},focus(){},select(){},
+    append(){this.childElementCount++}})
+  const get=id=>elements[id]??=element()
+  const tick=()=>new Promise(resolve=>setImmediate(resolve))
+  let session,notify,saved,focus
+  const globals={
+    document:{getElementById:get,createElement:element,body:{classList:{contains:()=>false}}},
+    location:{protocol:'https:',search:''},
+    window:{addEventListener(event,callback){if(event==='focus') focus=callback}},
+    fetch:async()=>Response.json({ready:true,google:true})
+  }
+  for(const [key,value] of Object.entries(globals)){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key)
+    t.after(()=>{if(original) Object.defineProperty(globalThis,key,original);else delete globalThis[key]})
+    globalThis[key]=value
+  }
+  const client={
+    auth:{
+      onAuthStateChange(callback){notify=callback;notify('INITIAL_SESSION',null)},
+      async getSession(){return {data:{session}}},
+      async signOut(){session=null;notify('SIGNED_OUT',null);return {}}
+    },
+    from(){return {
+      insert(values){saved=values;return this},select(){return this},eq(){return this},order(){return this},
+      single(){return {data:{id:'qr'}}},range(){return {data:[{id:'qr',name:saved.name}]}}
+    }}
+  }
+  mountProjects({snapshot:()=>({kind:'text'}),clear(){}},async()=>client)
+  await tick()
+  assert.equal(get('myCodes').hidden,true)
+  for(const [id,title] of [['register','Create your account'],['login','Log in'],['saveProject','Log in to save']]){
+    get(id).onclick()
+    await tick()
+    assert.equal(get('projectsTitle').textContent,title)
+    assert.equal(get('projectGuest').hidden,false)
+    if(id!=='saveProject') get('projects').close()
+  }
+  session={user:{id:'owner',email:'test@example.com'}}
+  focus()
+  await tick()
+  assert.equal(get('login').hidden,true)
+  assert.equal(get('myCodes').hidden,false)
+  assert.equal(get('projectSaveRow').hidden,false)
+  assert.match(get('projectName').value,/^QR code /)
+  get('projectName').value='Cafe'
+  await get('projectSaveRow').onsubmit({preventDefault(){}})
+  assert.deepEqual(saved,{name:'Cafe',project:{kind:'text'}})
+  assert.equal(get('projectNote').textContent,'Saved to My QR Codes.')
+  await get('projectLogout').onclick()
+  assert.equal(get('register').hidden,false)
+  assert.equal(get('myCodes').hidden,true)
+})
 
 test('Google login requests PKCE and the configured MakeItQR redirect without payments',async()=>{
   const client=await accountClient({url:'https://example.supabase.co',key:'sb_publishable_test'})

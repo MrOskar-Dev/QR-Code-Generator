@@ -525,7 +525,8 @@ function update() {
   byId('adjust').querySelector('summary').textContent = designVisible() ? (movable ? 'Position & pattern' : 'Pattern settings') : aiResult() ? 'Adjust QR' : 'Logo position'
   const prefix = kind==='payment' && qrMode()!=='upload' ? 'scan-to-pay' : aiResult() ? showingSign() ? 'framed-qr' : 'qr-art' : 'qrcode'
   syncExport(artistic && busy ? null : current, byId('format').value.toLowerCase(),prefix)
-  byId('saveProject').hidden=artistic || aiResult() || !current
+  byId('saveProject').hidden=artistic || aiResult()
+  byId('saveProject').disabled=!current || busy || loading
   status.classList.toggle('live', Boolean(current))
   if (artistic && busy) status.textContent = 'Working…'
 }

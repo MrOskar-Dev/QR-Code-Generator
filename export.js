@@ -68,7 +68,7 @@ export function bindExport(link, size, onReady) {
   const copy = el('copyPNG')
   if (online) {
     el('appBrowser').hidden = false
-    el('appAdvice').textContent = 'Download uploads the file for 5 minutes. For private codes, use Save options.'
+    el('appAdvice').textContent = 'Download uploads the file for 5 minutes. For private codes, use File options.'
     el('privacyNote').textContent = 'Anyone with the temporary link can download the file.'
     el('browserHelp').textContent = 'To keep your file local, press and hold the image or use the options above.'
   } else if (embedded) {
@@ -244,7 +244,7 @@ export function bindExport(link, size, onReady) {
     if (job && job.design === design && job.format === format && job.prefix === prefix) return
     clearTimeout(timer)
     job?.controller?.abort()
-    el('otherSave').textContent = 'Save options'
+    el('otherSave').textContent = 'File options'
     el('manualLink').value = ''
     el('chromeFile').removeAttribute('href')
     if (dialog.open) dialog.close()

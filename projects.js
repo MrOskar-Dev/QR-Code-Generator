@@ -42,15 +42,21 @@ export function projectData(data) {
   return result
 }
 
-export function mountProjects({snapshot,restore,clear}) {
+export function mountProjects({snapshot,restore,clear},createClient=accountClient) {
   const dialog=el('projects'),note=el('projectNote'),list=el('projectList'),name=el('projectName')
   const params=new URLSearchParams(location.search)
   let returning=params.has('login') || params.has('code') || params.has('error_description')
   let client,uid,active,loading=false,generation=0,google=false
+  let intent='library',connecting
+  function header(signedIn){
+    el('login').hidden=el('register').hidden=signedIn
+    el('myCodes').hidden=!signedIn
+  }
   const message=text=>{note.textContent=text}
   const reset=()=>{active=null; name.value=''}
   el('editor').addEventListener('reset',reset)
   function clearSession(){
+    header(false)
     generation++
     list.replaceChildren()
     el('projectEmail').textContent=''
@@ -69,7 +75,7 @@ export function mountProjects({snapshot,restore,clear}) {
         ? 'Your network name and design will be saved. Re-enter the Wi-Fi password each time you open this project.'
         : 'Save the current QR content, design and any visible logo to your account.'
       el('projectSaveRow').hidden=false
-      el('projectSave').textContent=active?'Save changes':'Save project'
+      el('projectSave').textContent=active?'Save changes':'Save'
       el('saveCopy').hidden=!active
     }catch(error){message(error.message)}
   }
@@ -122,7 +128,7 @@ export function mountProjects({snapshot,restore,clear}) {
     if(error) throw Error('Could not load your projects. Check your connection and reopen My QR Codes.')
     list.append(...data.slice(0,batch).map(row))
     el('moreCodes').hidden=data.length<=batch
-    if(!list.childElementCount && !note.textContent) message('No saved codes yet. Create a code in Classic or Designer, then choose Save project.')
+    if(!list.childElementCount && !note.textContent) message('No saved codes yet. Create a code in Classic or Designer, then choose Save.')
   }
   async function save(copy){
     if(!name.value.trim()){name.focus();throw Error('Give your project a name.')}
@@ -134,7 +140,9 @@ export function mountProjects({snapshot,restore,clear}) {
     const {data,error}=await (active && !copy?query.update(values).eq('owner_id',uid).eq('id',active):query.insert(values)).select('id').single()
     if(error || id!==uid) throw Error('Could not save the project. Check your connection and sign-in.')
     active=data.id
-    saveOptions()
+    intent='library'
+    el('projectsTitle').textContent='My QR Codes'
+    el('projectSaveRow').hidden=true
     message('Saved to My QR Codes.')
     await refresh()
   }
@@ -142,34 +150,63 @@ export function mountProjects({snapshot,restore,clear}) {
     const {data:{session}}=await client.auth.getSession()
     if(uid && uid!==session?.user.id) clearSession()
     uid=session?.user.id
+    header(!!uid)
     el('projectAccount').hidden=!uid
     el('projectGuest').hidden=!!uid
     el('projectGoogle').hidden=!google
     if(!uid){
+      const register=intent==='register'
+      el('projectsTitle').textContent=register?'Create your account':intent==='save'?'Log in to save':'Log in'
+      el('projectIntro').textContent=register
+        ? 'Register for free with Google to save and edit your QR codes across devices.'
+        : 'Use Google to access your QR codes. Your first login creates a free account.'
+      el('projectGoogle').textContent=register?'Register with Google':'Continue with Google'
       if(!google) message('Google sign-in is not configured.')
       else if(returning) message('Sign-in did not complete. Try again.')
       return
     }
     el('projectEmail').textContent=session.user.email
+    el('projectSaveRow').hidden=true
+    el('projectsTitle').textContent=intent==='save'?'Save project':'My QR Codes'
+    if(intent!=='save') return refresh()
+    list.replaceChildren()
+    el('moreCodes').hidden=true
     saveOptions()
-    await refresh()
+    if(!el('projectSaveRow').hidden){
+      if(!name.value) name.value='QR code '+new Date().toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})
+      name.focus()
+      name.select()
+    }else if(!note.textContent) message('Enter your QR content first.')
   }
-  function open(){
-    if(!dialog.open) dialog.showModal()
-    run(async()=>{
-      message('Checking your account…')
-      if(!client){
+  function connect(){
+    if(client) return Promise.resolve(client)
+    return connecting ??= (async()=>{
         if(location.protocol==='file:') throw Error('Open makeitqr.com to sign in and save projects.')
         const response=await fetch('/.netlify/functions/account',{cache:'no-store'})
         const config=await response.json().catch(()=>null)
         if(!response.ok || !config?.ready) throw Error('Accounts are unavailable. You can still create and download codes.')
         google=config.google
-        client=await accountClient(config)
+        client=await createClient(config)
         client.auth.onAuthStateChange((event,session)=>{
           if(uid && session?.user.id!==uid) clearSession()
+          header(!!session?.user)
           if(dialog.open && !loading && ['SIGNED_IN','SIGNED_OUT'].includes(event)) setTimeout(()=>run(sync),0)
         })
-      }
+        return client
+    })().finally(()=>{connecting=null})
+  }
+  function open(mode='library'){
+    if(loading){
+      if(!dialog.open) dialog.showModal()
+      return
+    }
+    intent=mode
+    el('projectGuest').hidden=el('projectAccount').hidden=true
+    el('projectsTitle').textContent=mode==='register'?'Register':mode==='login'?'Log in':mode==='save'?'Save project':'My QR Codes'
+    if(!dialog.open) dialog.showModal()
+    run(async()=>{
+      message('Checking your account…')
+      await connect()
       message('')
       await sync()
       if(returning){
@@ -200,12 +237,16 @@ export function mountProjects({snapshot,restore,clear}) {
     clearSession()
     dialog.close()
   })
-  el('projectSave').onclick=()=>run(()=>save(false))
+  el('projectSaveRow').onsubmit=event=>{event.preventDefault();return run(()=>save(false))}
   el('saveCopy').onclick=()=>run(()=>save(true))
   el('moreCodes').onclick=()=>run(()=>refresh(true))
-  el('myCodes').onclick=el('saveProject').onclick=open
+  el('login').onclick=()=>open('login')
+  el('register').onclick=()=>open('register')
+  el('myCodes').onclick=()=>open()
+  el('saveProject').onclick=()=>open('save')
   window.addEventListener('focus',()=>{
     if(dialog.open && client && !uid && !loading) run(sync)
   })
   if(returning) open()
+  else if(location.protocol!=='file:') connect().catch(()=>{}) // Retry on demand when back online.
 }
