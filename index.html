@@ -293,7 +293,7 @@
         <label id="qrUploadRow" class="logo">Existing QR code
           <span class="upload"><i data-icon="upload"></i><b id="qrFilename">Choose QR image</b><small>PNG, JPG or WebP, up to 8 MB</small>
           <input type="file" id="qrUpload" accept="image/png,image/jpeg,image/webp"></span>
-          <small>Use a square image with its white border. This file stays on your device.</small>
+          <small>Use a square image with its white border. Saving the project uploads the image to your account.</small>
         </label>
           <button type="button" id="removeQR" hidden>Remove imported QR</button>
         </details>
@@ -360,7 +360,7 @@
       </div>
       <div class="qrActions">
         <a id="download" aria-disabled="true"><i data-icon="download"></i><b id="downloadLabel">Download</b><span>QR code</span></a>
-        <button id="saveProject" type="button" disabled aria-haspopup="dialog" aria-controls="projects" title="Save project to your account">Save</button>
+        <button id="saveProject" type="button" aria-haspopup="dialog" aria-controls="projects" title="Save project to your account">Save</button>
       </div>
       </div>
       <small id="hint">Add content to download.</small>
@@ -452,7 +452,7 @@
   <p>Choose a content type and fill in the fields. Use Style for colours and Designer for patterns and frames. The sample switches to your code automatically.</p>
   <p><b>Classic</b> lets you choose colours and add a logo. Use <b>Designer</b> for patterns, shapes and two-colour motifs. Pick Plain to customise individual dots.</p>
   <p>In <b>AI QR</b>, describe where the QR should appear. Enter your link before or after generating the artwork. You can change the link or choose a different QR style without generating the illustration again. An uploaded QR image keeps its original destination.</p>
-  <p>Online AI generation costs one credit per image. The local launcher uses your own API key. Each generation sends the current prompt and optional reference photo to OpenAI and may incur charges. Existing QR images stay on your device.</p>
+  <p>Online AI generation costs one credit per image. The local launcher uses your own API key. Each generation sends the current prompt and optional reference photo to OpenAI and may incur charges. Saving an AI project includes its prompt, images and imported QR in your account.</p>
   <p>Expand the preview to test with a phone before printing. Anyone who scans a Wi-Fi code can read its password.</p>
 </dialog>
 <script type="module" src="./script.js"></script>

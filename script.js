@@ -14,6 +14,7 @@ import violet from './violet.webp?inline'
 import { registerViolet, registerFrames, examples, exampleSettings } from './showcase.js'
 import { mountHome } from './home.js'
 import { mountProjects, projectData } from './projects.js'
+import { artControls, captureImage, smallPreview, decodeArt } from './project-art.js'
 import { describe } from './brief.js'
 const icons = {
   contact:'M2 4h20v16H2zM11 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M5 17q3-6 7 0M15 9h4m-4 5h4',
@@ -525,8 +526,7 @@ function update() {
   byId('adjust').querySelector('summary').textContent = designVisible() ? (movable ? 'Position & pattern' : 'Pattern settings') : aiResult() ? 'Adjust QR' : 'Logo position'
   const prefix = kind==='payment' && qrMode()!=='upload' ? 'scan-to-pay' : aiResult() ? showingSign() ? 'framed-qr' : 'qr-art' : 'qrcode'
   syncExport(artistic && busy ? null : current, byId('format').value.toLowerCase(),prefix)
-  byId('saveProject').hidden=artistic || aiResult()
-  byId('saveProject').disabled=!current || busy || loading
+  byId('saveProject').title=current && !busy && !loading?'Save project to your account':'Save draft to your account'
   status.classList.toggle('live', Boolean(current))
   if (artistic && busy) status.textContent = 'Working…'
 }
@@ -1086,28 +1086,44 @@ byId('libraryBack').onclick=()=>{
 }
 byId('libraryCreate').onclick=()=>{
   if(busy || loading){byId('libraryStatus').textContent='Wait for your current design to finish.';return}
-  if(current && !confirm('Start a new code? Unsaved editor changes will be lost.')) return
+  if(!document.body.classList.contains('welcome') && !confirm('Start a new code? Unsaved editor changes will be lost.')) return
   form.reset()
   navigate('classic')
 }
 projectPages=mountProjects({
   navigate,
   snapshot(){
-    if(artistic || aiResult()) throw Error('Cloud saving supports Classic and Designer, including built-in frames. Generated artwork stays on this device.')
-    if(!current || busy || loading) return null
     const fields=Object.fromEntries(new FormData(form))
-    const picture=designer && motif!=='None'
-    return projectData({version:1,kind,fields,designer,shape,motif,extras,wrapper:fields.wrapper,
+    const mode=artistic?'art':designer?'designer':'classic'
+    const picture=(designer || artistic && (baseDesign || showingSign())) && motif!=='None'
+    const art=artistic || aiResult()?{
+      ...Object.fromEntries(artControls.map(id=>[id,byId(id).value])),
+      prompt:promptField.value,style,useAI,baseDesign,showOriginal:!!sourcePhoto && artwork===sourcePhoto,
+      photoPosition,signPosition,invert:byId('invert').checked,
+      source:sourcePhoto && {src:reference,frameInfo:sourcePhoto.frameInfo},
+      generated:generated && {src:captureImage(generated),frameInfo:generated.frameInfo},
+      imported:importedQR && {src:captureImage(importedQR)}
+    }:null
+    const draft=!current || busy || loading || (artistic && !useAI && !!promptField.value.trim())
+    const thumb=aiResult() && !draft && kind!=='wifi'?smallPreview(preview):undefined
+    return projectData({version:1,kind,fields,mode,draft,art,thumb,panel,adjust:byId('adjust').open,
+      format:byId('format').disabled?oldFormat:byId('format').value,
+      designer:designer || artistic,shape,motif,extras,wrapper:fields.wrapper,
       theme:frameTheme.value,logo:picture?'':logo,position:picture?motifPosition:logoPosition})
   },
+  pending:()=>busy || loading,
   clear(){form.reset()},
-  async restore(data){
+  async restore(data,valid){
     if(busy || loading) throw Error('Wait for the current design to finish.')
     if(data.designer && (!shapes.includes(data.shape) ||
       !Array.from(motifs).some(button=>button.dataset.motif===data.motif) ||
       !Object.hasOwn(themes,data.theme) ||
       (data.wrapper && !Object.hasOwn(themes[data.theme],data.wrapper))))
       throw Error('This design needs a newer version of MakeItQR.')
+    const art=data.art
+    const images=await decodeArt(art)
+    if(!valid()) return false
+    if(images.imported) images.imported.decodedText=readComposite(images.imported)
     form.reset()
     // The form reset handler clears local graphics in a microtask.
     await Promise.resolve()
@@ -1132,9 +1148,40 @@ projectPages=mountProjects({
       byId('remove').hidden=false
       byId('logoArea').querySelector('.upload b').textContent='Saved logo'
     }
-    navigate(data.designer?'designer':'classic')
-    panel='content'
+    byId('format').value=oldFormat=data.format || 'PNG'
+    byId('importOptions').open=false
+    if(art){
+      sourcePhoto=images.source || null
+      generated=images.generated || null
+      importedQR=images.imported || null
+      artwork=art.showOriginal && sourcePhoto?sourcePhoto:generated || sourcePhoto
+      reference=art.source?.src || ''
+      promptField.value=art.prompt
+      syncPrompts()
+      baseDesign=art.baseDesign
+      useAI=art.useAI
+      if(sourcePhoto) byId('photoName').textContent='Saved photo'
+      if(importedQR){
+        byId('qrFilename').textContent='Saved QR image'
+        byId('importOptions').open=true
+      }
+      const info=artwork?.frameInfo
+      setFrame(info?.bounds?artwork:null,info?.bounds || null,info?.qrStyle)
+      if(initialSign && art.signPosition) signPosition=fitToSign(initialSign,art.signPosition)
+      photoPosition=art.photoPosition || originPosition()
+      for(const id of artControls){
+        const input=byId(id)
+        if(art[id]!==undefined && (!input.options || Array.from(input.options).some(option=>option.value===art[id]))) input.value=art[id]
+      }
+      byId('invert').checked=art.invert
+      style=art.style
+      styles.forEach(button=>button.setAttribute('aria-pressed',button.dataset.style===style))
+      controls()
+    }
+    navigate(data.mode || (data.designer?'designer':'classic'))
+    panel=data.panel || 'content'
     select(data.kind)
+    byId('adjust').open=!!data.adjust
     if(data.kind==='wifi' && data.fields.security!=='nopass')
       byId('error').textContent='Re-enter the Wi-Fi password to finish your QR code.'
   }

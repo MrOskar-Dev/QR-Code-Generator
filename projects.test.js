@@ -55,11 +55,11 @@ test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
     },
     from(){return {
       insert(values){saved=values;return this},select(){return this},eq(){return this},order(){return this},
-      single(){return {data:{id:'qr'}}},range(){return {count:1,data:[{id:'qr',name:saved.name,project:saved.project,created_at:'2026-01-05'}]}}
+      single(){return {data:{id:'qr'}}},range(){return {count:1,data:[{id:'qr',name:saved.name,...saved.project,created_at:'2026-01-05'}]}}
     }}
   }
-  let route,preview
-  const library=mountProjects({snapshot:()=>({kind:'text'}),clear(){},
+  let route,preview,editor={kind:'text'}
+  const library=mountProjects({snapshot:()=>editor,clear(){},
     navigate(mode){route=mode},thumbnail(project){preview=project;return 'sample'}},async()=>client)
   await tick()
   assert.equal(get('profile').hidden,true)
@@ -87,7 +87,19 @@ test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
   await library.show()
   assert.equal(get('projectList').childElementCount,1)
   assert.equal(get('libraryStatus').textContent,'1 project')
-  assert.deepEqual(preview,saved.project)
+  assert.equal(preview.kind,saved.project.kind)
+  library.hide()
+  editor=projectData({version:1,mode:'art',kind:'link',fields:{url:''},draft:true,art:{prompt:'Fox in a forest'}})
+  get('saveProject').onclick()
+  await tick()
+  assert.equal(get('projectsTitle').textContent,'Save draft')
+  get('projectName').value='Fox'
+  await get('saveCopy').onclick()
+  assert.equal(saved.project.art.prompt,'Fox in a forest')
+  assert.equal(saved.project.fields.url,'')
+  assert.equal(get('projectNote').textContent,'Draft saved to My QR Codes.')
+  get('projects').close()
+  await library.show()
   let resolvePage
   client.from=()=>({select(){return this},eq(){return this},order(){return this},
     range(){return new Promise(resolve=>{resolvePage=resolve})}})

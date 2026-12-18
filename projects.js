@@ -2,6 +2,7 @@ import {mountLibrary} from './project-library.js'
 import {payload,makeSVG} from './qr.js'
 import {designQR} from './designer.js'
 import {accountClient} from './account-client.js'
+import {artData,raster} from './project-art.js'
 
 const el=id=>document.getElementById(id)
 const table='qr_projects'
@@ -40,13 +41,25 @@ export function projectData(data) {
   if(![x,y,scale].every(Number.isFinite) || Math.abs(x)>1 || Math.abs(y)>1 || scale<.4 || scale>1.4)
     throw Error('Invalid graphic position.')
   result.position={x,y,scale}
-  if(new Blob([JSON.stringify(result)]).size>1000000) throw Error('Project too large. Try a smaller logo.')
+  if(data.mode){
+    if(!['classic','designer','art'].includes(data.mode)) throw Error('Unsupported editor mode.')
+    result.mode=data.mode
+    result.draft=!!data.draft
+    result.format=data.format==='SVG'?'SVG':'PNG'
+    if(['content','pattern','style','frames'].includes(data.panel)) result.panel=data.panel
+    result.adjust=!!data.adjust
+    if(data.mode!=='classic' && data.art) result.art=artData(data.art)
+    if(data.thumb && kind!=='wifi') result.thumb=raster(data.thumb)
+  }
+  if(new Blob([JSON.stringify(result)]).size>24000000) throw Error('This project exceeds 24 MB. Try a smaller imported QR image.')
   return result
 }
 
 export function projectThumbnail(raw){
   const data=projectData(raw)
   const {fields,kind,position,logo}=data
+  if(data.thumb) return data.thumb
+  if(data.draft || data.art?.useAI) return null
   if(kind==='wifi' && fields.security!=='nopass') return null
   const value=payload(kind,fields)
   if(!value) throw Error('Missing QR content.')
@@ -56,7 +69,7 @@ export function projectThumbnail(raw){
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
 
-export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail,navigate},createClient=accountClient) {
+export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail,navigate,pending=()=>false},createClient=accountClient) {
   const dialog=el('projects'),note=el('projectNote'),name=el('projectName')
   const params=new URLSearchParams(location.search)
   let returning=params.has('login') || params.has('code') || params.has('error_description')
@@ -86,11 +99,13 @@ export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail
     try{
       const data=snapshot()
       if(!data) return
-      el('saveDisclosure').textContent=data.kind==='wifi'
-        ? 'Your network name and design will be saved. Re-enter the Wi-Fi password each time you open this project.'
-        : 'Save the current QR content, design and any visible logo to your account.'
+      const media=data.art?' Includes the AI prompt, attached photos, artwork and any imported QR with its encoded content.':''
+      const wifi=data.kind==='wifi'?' Re-enter your Wi-Fi password when you reopen this project.':''
+      const progress=pending()?' Work in progress is not included. Save again once the image is ready.':''
+      el('saveDisclosure').textContent='Save the current content and design to your account.'+media+wifi+progress
+      el('projectsTitle').textContent=data.draft?'Save draft':'Save project'
       el('projectSaveRow').hidden=false
-      el('projectSave').textContent=active?'Save changes':'Save'
+      el('projectSave').textContent=active?'Save changes':data.draft?'Save draft':'Save'
       el('saveCopy').hidden=!active
     }catch(error){message(error.message)}
   }
@@ -112,10 +127,10 @@ export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail
     },
     async edit(item,valid){
       const project=projectData(item.project)
-      if(document.querySelector('#status.live') &&
+      if((!document.body.classList.contains('welcome') || document.querySelector('#status.live')) &&
         !confirm('Open "'+item.name+'"? This will replace the current editor contents.')) return
       if(!valid()) return
-      await restore(project)
+      if(await restore(project,valid)===false) return
       active=item.id
       name.value=item.name
     },
@@ -126,17 +141,18 @@ export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail
   async function save(copy){
     if(!name.value.trim()){name.focus();throw Error('Give your project a name.')}
     const project=snapshot()
-    if(!project || !uid) throw Error('Create a QR code first.')
+    if(!project || !uid) throw Error('Reopen Save and check your account.')
     const values={name:name.value.trim(),project}
     const query=client.from(table)
     const id=uid
+    message('Saving…')
     const {data,error}=await (active && !copy?query.update(values).eq('owner_id',uid).eq('id',active):query.insert(values)).select('id').single()
     if(error || id!==uid) throw Error('Could not save the project. Check your connection and sign-in.')
     active=data.id
     intent='library'
     el('projectsTitle').textContent='My QR Codes'
     el('projectSaveRow').hidden=true
-    message('Saved to My QR Codes.')
+    message(project.draft?'Draft saved to My QR Codes.':'Saved to My QR Codes.')
     el('viewLibrary').hidden=false
   }
   async function sync(){
@@ -174,7 +190,7 @@ export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail
       if(!name.value) name.value='QR code '+new Date().toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})
       name.focus()
       name.select()
-    }else if(!note.textContent) message('Enter your QR content first.')
+    }else if(!note.textContent) message('Could not prepare your project. Please try again.')
   }
   function connect(){
     if(client) return Promise.resolve(client)

@@ -1,9 +1,13 @@
 const el=id=>document.getElementById(id)
 const pageSize=12
+// Don't download full-resolution photos and AI layers just to list projects.
+const previewFields=['version','mode','draft','thumb','kind','designer','shape','motif','wrapper','position','extras','fields','logo']
+const columns=['id','name','created_at','uses_art:project->art->useAI','base_design:project->art->baseDesign',
+  ...previewFields.map(key=>key+':project->'+key)].join(',')
 const date=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'})
 
 export function projectPage(client,owner,term,sort,start){
-  let query=client.from('qr_projects').select('id,name,created_at,project',{count:'exact'}).eq('owner_id',owner)
+  let query=client.from('qr_projects').select(columns,{count:'exact'}).eq('owner_id',owner)
   if(term) query=query.ilike('name','%'+term.replace(/[\\%_]/g,'\\$&')+'%')
   return query.order(sort==='name'?'name':'created_at',{ascending:sort!=='new'})
     .order('id').range(start,start+pageSize-1)
@@ -54,13 +58,18 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     image.loading='lazy'
     const title=document.createElement('strong'),meta=document.createElement('small')
     title.textContent=item.name
-    meta.textContent=(item.project?.designer?'Designer':'Classic')+' · '+date.format(new Date(item.created_at))
+    const project=item
+    const mode=project.mode==='art'?'AI QR':project.designer?'Designer':'Classic'
+    meta.textContent=(project.draft?'Draft · ':'')+mode+' · '+date.format(new Date(item.created_at))
     const preview=document.createElement('span')
     preview.className='projectThumb'
     try{
-      const src=thumbnail(item.project)
+      const src=project.uses_art && !project.thumb?null:thumbnail({
+        ...project,designer:project.mode==='art'?!!project.base_design:project.designer
+      })
       if(src){image.src=src;preview.append(image)}
-      else preview.textContent='Wi-Fi · Password required'
+      else preview.textContent=project.kind==='wifi' && project.fields?.security!=='nopass'?'Wi-Fi · Password required'
+        : project.draft?'Draft':'Open to preview'
     }catch{preview.textContent='Preview unavailable'}
     const label=document.createElement('span')
     label.textContent='Edit'

@@ -351,8 +351,9 @@ main{padding-top:24px}
   .upload{height:62px}
   #gallery{margin-top:14px}
   footer{padding:16px 0}
-  .artistic #result:has(#preview[hidden]):not(:has(#historyTiles:not([hidden]))){display:none}
-  .artistic #result:has(#preview[hidden]) > :not(#artLibrary){display:none}
+  .artistic #result:has(#preview[hidden]) > :not(#artLibrary,.saveRow,#exportError){display:none}
+  .artistic #result:has(#preview[hidden]) .saveRow{display:block}
+  .artistic #result:has(#preview[hidden]) :is(.exports,#download){display:none}
   #creative .heading{margin-bottom:8px}
   #quickPrompts{gap:4px;margin:8px 0}
   #quickPrompts button{font-size:12px;gap:3px;padding:8px 6px}
