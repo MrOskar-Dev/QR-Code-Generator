@@ -36,6 +36,7 @@
     <button id="art" aria-pressed="false"><i data-icon="spark"></i>AI QR</button>
   </div>
   <div class="tools">
+    <button id="myCodes" aria-controls="projects" aria-haspopup="dialog" aria-label="My QR Codes"><i data-icon="qr"></i><span>My QR Codes</span></button>
     <button id="creditButton" aria-haspopup="dialog" aria-controls="wallet">AI credits</button>
     <button type="reset" form="editor" aria-label="Reset" title="Reset"><i data-icon="reset"></i></button>
     <button id="help" aria-label="Help"><i data-icon="help"></i>Help</button>
@@ -335,6 +336,7 @@
       </div>
       <small id="hint">Add content to download.</small>
       <div id="fileTools" hidden>
+        <button id="saveProject">Save project</button>
         <button id="sendDesign" hidden>Share</button>
         <button id="otherSave">Save options</button>
       </div>
@@ -342,7 +344,7 @@
     </section>
   </div>
 
-  <footer><span><i data-icon="lock"></i><span id="privacyNote">Your QR content stays on this device.</span></span>
+  <footer><span><i data-icon="lock"></i><span id="privacyNote">Create locally. Save to your account only when you choose.</span></span>
     <button type="button" id="installApp" hidden>Install app</button>
     <span id="offlineStatus" role="status" hidden>Offline · Classic and Designer available. AI requires internet.</span>
   </footer>
@@ -381,8 +383,26 @@
     <p id="ownerStatus" role="status"></p>
   </form>
 </dialog>
-<dialog id="wallet" aria-labelledby="balance">
-  <div class="heading"><h2 id="balance">AI credits</h2><button aria-label="Close credits"><i data-icon="close"></i></button></div>
+<dialog id="projects" aria-labelledby="projectsTitle">
+  <div class="heading"><h2 id="projectsTitle">My QR Codes</h2><button aria-label="Close projects"><i data-icon="close"></i></button></div>
+  <div id="projectGuest" hidden>
+    <p>Sign in to save a QR code and edit it on another device. Creating and downloading codes is still free without an account.</p>
+    <button id="projectGoogle">Continue with Google</button>
+  </div>
+  <div id="projectAccount" hidden>
+    <div class="heading"><small id="projectEmail"></small><button id="projectLogout">Sign out</button></div>
+    <div id="projectSaveRow" hidden>
+      <label>Project name<input id="projectName" maxlength="100" autocomplete="off" placeholder="e.g. Café menu"></label>
+      <small id="saveDisclosure"></small>
+      <div class="heading"><button id="projectSave">Save project</button><button id="saveCopy" hidden>Save as new</button></div>
+    </div>
+    <div id="projectList"></div>
+    <button id="moreCodes" hidden>Load more</button>
+  </div>
+  <p id="projectNote" role="status"></p>
+</dialog>
+<dialog id="wallet" aria-labelledby="walletBalance">
+  <div class="heading"><h2 id="walletBalance">AI credits</h2><button aria-label="Close credits"><i data-icon="close"></i></button></div>
   <p id="testNotice" hidden>Test mode · No real charges. Test credits return a sample image.</p>
   <p id="accountEmail"></p>
   <div class="creditPack"><strong>20 AI credits</strong><strong>£1.99</strong></div>

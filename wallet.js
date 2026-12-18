@@ -1,5 +1,6 @@
 
 
+import {accountClient} from './account-client.js'
 const el = id => document.getElementById(id)
 const dialog = el('wallet')
 const note = el('walletNote')
@@ -17,7 +18,7 @@ function draw() {
   el('purchase').hidden = !!auth && !user
   el('purchase').disabled = !auth || !user || balance == null
   el('logout').hidden = !user
-  el('balance').textContent = user && balance != null ? balance+' credits available' : 'AI credits'
+  el('walletBalance').textContent = user && balance != null ? balance+' credits available' : 'AI credits'
 }
 export async function token() {
   const session = (await auth.getSession()).data.session
@@ -140,8 +141,7 @@ export async function configureWallet(config) {
   el('testNotice').hidden = !config.sandbox
   if (!auth) {
     note.textContent = ''
-    const {createClient} = await import('@supabase/supabase-js')
-    auth ??= createClient(config.url,config.key,{auth:{flowType:'pkce'}}).auth
+    auth ??= (await accountClient(config)).auth
     auth.onAuthStateChange(()=>setTimeout(refreshWallet,0))
     window.addEventListener('focus',refreshWallet)
   }

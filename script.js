@@ -13,6 +13,7 @@ import { wraps, themes } from './wraps.js'
 import violet from './violet.webp?inline'
 import { registerViolet, registerFrames, examples, exampleSettings } from './showcase.js'
 import { mountHome } from './home.js'
+import { mountProjects, projectData } from './projects.js'
 import { describe } from './brief.js'
 const icons = {
   contact:'M2 4h20v16H2zM11 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M5 17q3-6 7 0M15 9h4m-4 5h4',
@@ -524,6 +525,7 @@ function update() {
   byId('adjust').querySelector('summary').textContent = designVisible() ? (movable ? 'Position & pattern' : 'Pattern settings') : aiResult() ? 'Adjust QR' : 'Logo position'
   const prefix = kind==='payment' && qrMode()!=='upload' ? 'scan-to-pay' : aiResult() ? showingSign() ? 'framed-qr' : 'qr-art' : 'qrcode'
   syncExport(artistic && busy ? null : current, byId('format').value.toLowerCase(),prefix)
+  byId('saveProject').hidden=artistic || aiResult() || !current
   status.classList.toggle('live', Boolean(current))
   if (artistic && busy) status.textContent = 'Working…'
 }
@@ -721,7 +723,7 @@ async function checkService() {
   paid = Boolean(config?.paid)
   byId('creditButton').setAttribute('aria-controls',owner?'ownerAccess':'wallet')
   try {
-    if (owner) byId('creditButton').textContent = signedIn?'Sign out':'Owner login'
+    if (owner) byId('creditButton').textContent = signedIn?'AI owner':'Owner login'
     else await configureWallet(config || {paid})
   }
   catch { ready = false; config = {message:'Sign-in unavailable. Please reload.'}; byId('walletNote').textContent = config.message }
@@ -1012,6 +1014,7 @@ if (['#art','#designer','#santa'].includes(initialMode)) {
   window.addEventListener('load',()=>requestAnimationFrame(()=>window.scrollTo(0,0)),{once:true})
 }
 function route() {
+  if (/[?&](login|code|error_description)=/.test(location.search)) return navigate('home',false)
   const hash = location.hash.slice(1)
   const mode = hash==='santa' ? 'designer' : hash==='credits' ? 'art' : hash
   navigate(modes.includes(mode) ? mode : !hash && /[?&](login|checkout)=/.test(location.search) ? 'art' : 'home',false)
@@ -1057,6 +1060,55 @@ mountHome(applyExample,type=>{
   select(type)
 })
 initHistory()
+
+mountProjects({
+  snapshot(){
+    if(artistic || aiResult()) throw Error('Cloud saving supports Classic and Designer, including built-in frames. Generated artwork stays on this device.')
+    if(!current || busy || loading) return null
+    const fields=Object.fromEntries(new FormData(form))
+    const picture=designer && motif!=='None'
+    return projectData({version:1,kind,fields,designer,shape,motif,extras,wrapper:fields.wrapper,
+      theme:frameTheme.value,logo:picture?'':logo,position:picture?motifPosition:logoPosition})
+  },
+  clear(){form.reset()},
+  async restore(data){
+    if(busy || loading) throw Error('Wait for the current design to finish.')
+    if(data.designer && (!shapes.includes(data.shape) ||
+      !Array.from(motifs).some(button=>button.dataset.motif===data.motif) ||
+      !Object.hasOwn(themes,data.theme) ||
+      (data.wrapper && !Object.hasOwn(themes[data.theme],data.wrapper))))
+      throw Error('This design needs a newer version of MakeItQR.')
+    form.reset()
+    // The form reset handler clears local graphics in a microtask.
+    await Promise.resolve()
+    for (const [key,value] of Object.entries(data.fields)){
+      const field=form.elements.namedItem(key)
+      if(!field) continue
+      if(field.type==='checkbox') field.checked=value==='on'
+      else field.value=value
+    }
+    if(data.designer){
+      shape=data.shape
+      motif=data.motif
+      frameTheme.value=data.theme
+      showFrames()
+      for(const input of byId('wrappers').querySelectorAll('input')) input.checked=input.value===data.wrapper
+      extras=data.extras
+      motifPosition={...data.position}
+    }
+    if(data.logo){
+      logo=data.logo
+      logoPosition={...data.position}
+      byId('remove').hidden=false
+      byId('logoArea').querySelector('.upload b').textContent='Saved logo'
+    }
+    navigate(data.designer?'designer':'classic')
+    panel='content'
+    select(data.kind)
+    if(data.kind==='wifi' && data.fields.security!=='nopass')
+      byId('error').textContent='Re-enter the Wi-Fi password to finish your QR code.'
+  }
+})
 
 
 const brief = byId('brief')
