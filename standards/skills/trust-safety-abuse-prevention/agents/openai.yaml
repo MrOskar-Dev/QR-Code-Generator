@@ -1,0 +1,4 @@
+interface:
+  display_name: "Trust, Safety & Abuse Prevention"
+  short_description: "Protect QR scans, redirects and branded domains from abuse"
+  default_prompt: "Use $trust-safety-abuse-prevention to review this MakeItQR change for scanner safety, abuse risks and recovery."
