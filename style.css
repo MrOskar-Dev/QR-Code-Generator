@@ -597,6 +597,19 @@ main{padding-top:24px}
 #newDynamic,.changeTarget{color:var(--accent);background:var(--tint);border-radius:11px;min-height:44px;padding:0 12px}
 .changeTarget{width:100%;font-size:13px;margin-top:8px}
 #dynamicDialog .heading{justify-content:space-between}
+#moderation .heading{justify-content:space-between}
+#moderation button,#moderateQR{min-height:44px;min-width:44px}
+#moderateQR{padding:0 12px;background:var(--tint);color:var(--accent);border-radius:11px}
+#moderation form{padding:14px 0 0;box-shadow:none;display:grid;gap:14px}
+#moderation form[hidden]{display:none}
+#moderation input,#moderation select{font-size:16px;min-width:0}
+#moderation label,#moderation form>*{min-width:0}
+#moderation .reviewCheck{display:flex;align-items:center;gap:10px}
+#reviewConfirm{flex:0 0 20px;width:20px;height:20px}
+#reviewTarget{display:block;overflow-wrap:anywhere;margin-top:6px;font-weight:600}
+#reviewImpact{margin:0}
+#reviewLookup,#reviewApply{background:var(--primary);color:white;border-radius:12px}
+#reviewApply[data-action="suspend"]{background:#a32031}
 #dynamicDialog .heading button{width:44px;height:44px}
 #dynamicForm{display:grid;gap:16px;padding:12px 0 0;box-shadow:none}
 #dynamicForm input{font-size:16px}

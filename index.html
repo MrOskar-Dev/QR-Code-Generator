@@ -64,6 +64,7 @@
     <div class="libraryHeading">
       <h2 id="libraryTitle" tabindex="-1">My QR Codes</h2>
       <div class="libraryButtons">
+        <button id="moderateQR" hidden>Moderate QR</button>
         <button id="newDynamic" hidden>+ Dynamic link</button>
         <button id="libraryCreate">+ Create QR code</button>
       </div>
@@ -454,6 +455,21 @@
   <button id="purchase" disabled>Buy 20 credits · £1.99</button>
   <p id="walletNote" role="status">Checking credit availability…</p>
   <button id="logout" hidden>Sign out</button>
+</dialog>
+<dialog id="moderation" aria-labelledby="moderationTitle">
+  <div class="heading"><h2 id="moderationTitle">Moderate QR</h2><button type="button" aria-label="Close moderation"><i data-icon="close"></i></button></div>
+  <form id="reviewForm">
+    <label>MakeItQR scan link or code ID<input id="reviewCode" autocomplete="off" spellcheck="false" maxlength="128" required placeholder="https://makeitqr.com/r/…"></label>
+    <button type="submit" id="reviewLookup">Find code</button>
+  </form>
+  <p id="reviewStatus" role="status"></p>
+  <form id="decisionForm" hidden>
+    <div>Current destination<bdi id="reviewTarget" dir="ltr"></bdi></div>
+    <p id="reviewImpact"></p>
+    <label>Reason<select id="reviewReason" required></select></label>
+    <label class="reviewCheck"><input id="reviewConfirm" type="checkbox" required> I reviewed this code and its current destination.</label>
+    <button id="reviewApply" type="submit"></button>
+  </form>
 </dialog>
 <dialog id="dynamicDialog" aria-labelledby="dynamicTitle">
   <div class="heading"><h2 id="dynamicTitle">New dynamic link</h2><button type="button" aria-label="Close dynamic link"><i data-icon="close"></i></button></div>

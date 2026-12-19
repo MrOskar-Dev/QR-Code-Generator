@@ -23,6 +23,7 @@ export async function scan(request, env, send = fetch) {
     if (!result.ok) return unavailable()
     target = await result.json()
   } catch { return unavailable() }
+  if (target==='suspended') return fail(403,'This MakeItQR code is temporarily suspended. For help, email contact@makeitqr.com.')
   if (typeof target !== 'string' || !target.startsWith('https://')) return missing()
   try {
     return new Response(null,{status:302,headers:{...headers,Location:destination(target)}})

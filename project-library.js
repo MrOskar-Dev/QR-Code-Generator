@@ -1,4 +1,5 @@
 import {destination} from './dynamic-url.js'
+import {mountModeration} from './moderation.js'
 
 const el=id=>document.getElementById(id)
 const pageSize=12
@@ -9,7 +10,7 @@ const columns=['id','name','created_at','uses_art:project->art->useAI','base_des
 const date=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'})
 
 export function projectPage(client,owner,term,sort,start,dynamic=false){
-  let query=client.from('qr_projects').select(dynamic?columns+',destination,destination_revision':columns,{count:'exact'}).eq('owner_id',owner)
+  let query=client.from('qr_projects').select(dynamic?columns+',destination,destination_revision,suspended':columns,{count:'exact'}).eq('owner_id',owner)
   if(term) query=query.ilike('name','%'+term.replace(/[\\%_]/g,'\\$&')+'%')
   return query.order(sort==='name'?'name':'created_at',{ascending:sort!=='new'})
     .order('id').range(start,start+pageSize-1)
@@ -21,6 +22,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   const create=el('newDynamic'),modal=el('dynamicDialog'),submit=el('dynamicSubmit')
   const target=el('dynamicTarget'),name=el('dynamicName'),errorText=el('dynamicError')
   let pending
+  const moderation=mountModeration(account,()=>load())
   function manage(owner,item){
     pending={owner,item}
     el('dynamicTitle').textContent=item?'Change destination':'New dynamic link'
@@ -28,7 +30,9 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     name.value=item?.name || ''
     target.value=item?.destination || ''
     errorText.textContent=''
-    el('dynamicInfo').textContent=item
+    el('dynamicInfo').textContent=item?.suspended
+      ? 'This code is suspended. Updating the destination will not restore it. Request review at contact@makeitqr.com.'
+      : item
       ? 'All copies of “'+item.name+'” will open the new website. No reprint needed.'
       : 'Anyone with the code can open its destination via MakeItQR. Only use public links. The code needs this service and your saved project to stay available.'
     submit.textContent=item?'Save destination':'Create dynamic QR'
@@ -58,7 +62,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
       if(error) throw Error('Could not save. Refresh My QR Codes and check for changes before retrying.')
       modal.close()
       if(!item){search.value='';sort.value='new'}
-      await load(false,item?'Destination updated. Your QR code stays the same.':'Dynamic QR saved. Choose Edit to customise and download it.')
+      await load(false,item?.suspended?'Destination updated. The code remains suspended.':item?'Destination updated. Your QR code stays the same.':'Dynamic QR saved. Choose Edit to customise and download it.')
     }catch(error){
       if(action===pending) errorText.textContent=error.message
     }finally{submit.disabled=false}
@@ -77,6 +81,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     list.removeAttribute('aria-busy')
   }
   function hide(){
+    moderation.hide()
     cancel()
     pending=null
     if(modal.open) modal.close()
@@ -175,11 +180,18 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
       const change=button('Change destination',()=>manage(owner,item))
       change.className='changeTarget'
       node.append(host,change)
+      if(item.suspended){
+        meta.textContent='Dynamic · Suspended'
+        const note=document.createElement('span')
+        note.className='targetHost'
+        note.textContent='Scans paused. Request review at contact@makeitqr.com.'
+        node.append(note)
+      }
     }
     node.append(actions)
     return node
   }
-  async function load(append=false,notice=''){
+  async function load(append=false,notice='',checkAdmin=false){
     cancel()
     const current=version
     if(!append){oldArt?.disconnect();list.replaceChildren()}
@@ -194,6 +206,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
         login()
         return
       }
+      if(checkAdmin) void moderation.show(client,owner)
       let result=await projectPage(client,owner,term,sort.value,start,dynamic)
       // Keep the original library available during a deploy or schema-cache refresh.
       if(dynamic && result.error && current===version){
@@ -228,9 +241,10 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   }
   sort.onchange=retry.onclick=()=>load()
   more.onclick=()=>load(true)
-  return {hide,load,show(){
+  return {hide,load,async show(){
     page.hidden=false
     el('libraryTitle').focus()
-    return load()
+    moderation.hide()
+    return load(false,'',true)
   }}
 }
