@@ -532,6 +532,7 @@ function update() {
 }
 
 function select(kindName) {
+  if (form.elements.namedItem('url').readOnly) kindName='link'
   kind = kindName
   kindPicker.value = kind
   for (const option of kindPicker.options) byId(option.value).hidden = option.value !== kind
@@ -605,7 +606,15 @@ function showPalette(canvas) {
     update()
   }
 }
+function dynamicEditor(enabled){
+  form.elements.namedItem('url').readOnly=enabled
+  kindPicker.disabled=enabled
+  byId('importOptions').hidden=enabled
+  byId('urlLabel').textContent=enabled?'Dynamic QR link':'Website URL'
+  byId('dynamicHint').hidden=!enabled
+}
 form.onreset = () => queueMicrotask(() => {
+  dynamicEditor(false)
   setFrame(null)
   importedQR = null
   byId('qrFilename').textContent = 'Choose QR image'
@@ -1113,7 +1122,7 @@ projectPages=mountProjects({
   },
   pending:()=>busy || loading,
   clear(){form.reset()},
-  async restore(data,valid){
+  async restore(data,valid,managed=false){
     if(busy || loading) throw Error('Wait for the current design to finish.')
     if(data.designer && (!shapes.includes(data.shape) ||
       !Array.from(motifs).some(button=>button.dataset.motif===data.motif) ||
@@ -1178,6 +1187,7 @@ projectPages=mountProjects({
       styles.forEach(button=>button.setAttribute('aria-pressed',button.dataset.style===style))
       controls()
     }
+    dynamicEditor(managed)
     navigate(data.mode || (data.designer?'designer':'classic'))
     panel=data.panel || 'content'
     select(data.kind)

@@ -82,3 +82,10 @@ Clear photo fills the QR square by default. Drag to change the crop, or select F
 Choose AI QR and Shape the QR dots. Upload a graphic offline. Drag and scale it in the preview. Generate with AI uses a prompt and optional reference to request a high-contrast subject. The browser compares eight QR masks against the image and renders the subject through cell colours and dot sizes. Adjust detail, density, inversion and style without generating again. The QR grid remains square. Prefer bold designs with a clean background and verify on a phone.
 
 ![Designer motifs](Designer-patterns.png)
+## Dynamic website codes
+
+1. With the existing projects schema installed, run `supabase/dynamic.sql` once in the project's Supabase SQL editor. This additive migration leaves static rows unchanged. Do not rerun projects.sql. Check that anon cannot select qr_projects and only the intended anonymous lookup returns a destination.
+2. Set `QR_DYNAMIC_LINKS=true` for Netlify Functions in the intended deploy context and deploy the matching build. The existing Supabase URL and publishable key are sufficient. The flag controls management UI. Leave the scan function and schema in place to keep printed codes working even when hiding that UI.
+3. On makeitqr.com, sign in, open My QR Codes, select Dynamic link, create a sample with a public HTTPS URL and choose Edit to download. Scan the same print before and after Change destination. Verify the production domain serves /r/:code before distributing codes. Preview builds also encode makeitqr.com. Check a different account cannot edit it and deleting the sample returns 404.
+
+Dynamic codes expose their destination to anyone who knows the scan link. Each scan uses one Netlify function invocation and a Supabase lookup. Monitor usage and abuse reports. For an abusive link, an operator can block resolution by filtering its ID in resolve_dynamic_qr. There is no automated reputation screening. Avoid logging destinations or request bodies. Do not roll back the scan function after distributing codes.

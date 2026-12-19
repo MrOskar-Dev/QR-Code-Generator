@@ -63,7 +63,10 @@
     <button id="libraryBack">← Back</button>
     <div class="libraryHeading">
       <h2 id="libraryTitle" tabindex="-1">My QR Codes</h2>
-      <button id="libraryCreate">+ Create QR code</button>
+      <div class="libraryButtons">
+        <button id="newDynamic" hidden>+ Dynamic link</button>
+        <button id="libraryCreate">+ Create QR code</button>
+      </div>
     </div>
     <div class="libraryFilters">
       <input id="librarySearch" type="search" aria-label="Search projects by name" placeholder="Search by name" maxlength="100">
@@ -147,7 +150,7 @@
       <h2>Frequently asked questions</h2>
       <details><summary>Are QR codes really free?</summary><p>Yes. Create and download static codes in Classic or Designer without an account. Custom AI generation is currently a private preview.</p></details>
       <details><summary>Do my codes expire?</summary><p>Static codes have no expiry date or scan limit. A website code works as long as its destination stays online at the same address.</p></details>
-      <details><summary>Can I change a link after printing?</summary><p>The address is built into the code. You can update the page at that address. A different address needs a new static code.</p></details>
+      <details><summary>Can I change a link after printing?</summary><p>A static QR code always contains the original address. To change a destination later, choose Dynamic link in My QR Codes when available and print that new code. It needs MakeItQR to stay online. Deleting the dynamic project stops all its printed copies from working.</p></details>
       <details><summary>Can I use a QR code for my business?</summary><p>Yes. Add it to menus, packaging or business cards. Use logos, images and content you have permission to share.</p></details>
       <details><summary>How does AI QR generation work?</summary><p>AI creates artwork from a description and an optional photo. MakeItQR places a separately generated QR code in the frame. The demo uses saved examples so you can try the designs for free.</p></details>
       <details><summary>Can I add my own logo?</summary><p>Yes. Open Classic, choose Style and upload your logo. Keep the background light and check that your phone can scan the finished design.</p></details>
@@ -204,7 +207,9 @@
           <p>Scan before printing. Check the recipient, amount and currency, then confirm the link works for multiple customers.</p>
         </details>
       </div>
-      <div id="link"><label>Website URL<input name="url" type="url" placeholder="https://example.com" spellcheck="false" autocomplete="off"></label></div>
+      <div id="link"><label><span id="urlLabel">Website URL</span><input name="url" type="url" placeholder="https://example.com" spellcheck="false" autocomplete="off"></label>
+        <small id="dynamicHint" hidden>Change the destination in <a href="#my-qr-codes">My QR Codes</a>. The printed link stays the same.</small>
+      </div>
       <div id="text" hidden><label>Text<textarea name="message" rows="3" placeholder="Enter your text"></textarea></label></div>
       <div id="email" hidden>
         <label>Email address<input name="address" type="email" placeholder="you@example.com"></label>
@@ -449,6 +454,16 @@
   <button id="purchase" disabled>Buy 20 credits · £1.99</button>
   <p id="walletNote" role="status">Checking credit availability…</p>
   <button id="logout" hidden>Sign out</button>
+</dialog>
+<dialog id="dynamicDialog" aria-labelledby="dynamicTitle">
+  <div class="heading"><h2 id="dynamicTitle">New dynamic link</h2><button type="button" aria-label="Close dynamic link"><i data-icon="close"></i></button></div>
+  <form id="dynamicForm">
+    <label id="dynamicNameRow">Project name<input id="dynamicName" maxlength="100" placeholder="Restaurant menu" required></label>
+    <label>Destination URL<input id="dynamicTarget" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://example.com/menu" required></label>
+    <p id="dynamicInfo"></p>
+    <p id="dynamicError" role="alert"></p>
+    <button id="dynamicSubmit" type="submit">Create dynamic QR</button>
+  </form>
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="heading"><h2 id="guideTitle">Using MakeItQR</h2><button aria-label="Close help"><i data-icon="close"></i></button></div>

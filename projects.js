@@ -97,14 +97,14 @@ export function mountProjects({snapshot,restore,clear,thumbnail=savedPreview,nav
   let returning=params.has('login') || params.has('code') || params.has('error_description')
   const editorTabKey='makeitqr:editor-sign-in'
   let client,uid,active,loading=false,google=false
-  let intent='library',connecting
+  let intent='library',connecting,dynamic=false,editingDynamic=false
   function header(signedIn){
     el('login').hidden=el('register').hidden=signedIn
     el('profile').hidden=!signedIn
     if(!signedIn) el('profile').open=false
   }
   const message=text=>{note.textContent=text}
-  const reset=()=>{active=null; name.value=''}
+  const reset=()=>{active=null; editingDynamic=false; name.value=''}
   el('editor').addEventListener('reset',reset)
   function clearSession(){
     el('savedThumb').hidden=true
@@ -131,7 +131,7 @@ export function mountProjects({snapshot,restore,clear,thumbnail=savedPreview,nav
       el('projectsTitle').textContent=data.draft?'Save draft':'Save project'
       el('projectSaveRow').hidden=false
       el('projectSave').textContent=active?'Save changes':data.draft?'Save draft':'Save'
-      el('saveCopy').hidden=!active
+      el('saveCopy').hidden=!active || editingDynamic
     }catch(error){message(error.message)}
   }
   async function run(task){
@@ -148,18 +148,20 @@ export function mountProjects({snapshot,restore,clear,thumbnail=savedPreview,nav
     async account(){
       const authClient=await connect()
       const {data:{session}}=await authClient.auth.getSession()
-      return {client:authClient,owner:session?.user.id}
+      return {client:authClient,owner:session?.user.id,dynamic}
     },
     async edit(item,valid){
       const project=projectData(item.project)
       if((!document.body.classList.contains('welcome') || document.querySelector('#status.live')) &&
         !confirm('Open "'+item.name+'"? This will replace the current editor contents.')) return
       if(!valid()) return
-      if(await restore(project,valid)===false) return
+      const managed=project.fields.url==='https://makeitqr.com/r/'+item.id
+      if(await restore(project,valid,managed)===false) return
+      editingDynamic=managed
       active=item.id
       name.value=item.name
     },
-    removed(id){if(active===id) reset()},
+    removed(id){if(active===id){if(editingDynamic) clear();reset()}},
     renamed(id,value){if(active===id) name.value=value},
     login(){open('login')}
   })
@@ -232,6 +234,7 @@ export function mountProjects({snapshot,restore,clear,thumbnail=savedPreview,nav
         const config=await response.json().catch(()=>null)
         if(!response.ok || !config?.ready) throw Error('Accounts are unavailable. You can still create and download codes.')
         google=config.google
+        dynamic=config.dynamic===true
         client=await createClient(config)
         client.auth.onAuthStateChange((event,session)=>{
           const changed=uid!==session?.user.id

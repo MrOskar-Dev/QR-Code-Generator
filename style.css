@@ -592,6 +592,20 @@ main{padding-top:24px}
 #libraryTitle{font-size:clamp(24px,4vw,38px);letter-spacing:-.04em;outline:none}
 #libraryCreate,#moreCodes,#libraryRetry{background:var(--primary);color:white;border-radius:11px;min-height:44px;padding:0 16px}
 .libraryFilters{margin:22px 0 12px}
+.libraryHeading,.libraryButtons{flex-wrap:wrap}
+.libraryButtons{display:flex;gap:8px}
+#newDynamic,.changeTarget{color:var(--accent);background:var(--tint);border-radius:11px;min-height:44px;padding:0 12px}
+.changeTarget{width:100%;font-size:13px;margin-top:8px}
+#dynamicDialog .heading{justify-content:space-between}
+#dynamicDialog .heading button{width:44px;height:44px}
+#dynamicForm{display:grid;gap:16px;padding:12px 0 0;box-shadow:none}
+#dynamicForm input{font-size:16px}
+#dynamicForm p{margin:0;overflow-wrap:anywhere}
+#dynamicError{color:var(--error)}
+#dynamicError:empty{display:none}
+#dynamicSubmit{background:var(--primary);color:white;min-height:46px;border-radius:12px}
+#dynamicHint{display:block;margin-top:6px}
+.targetHost{display:block;overflow-wrap:anywhere;font-size:13px;color:var(--muted);margin-top:6px}
 .libraryFilters :is(input,select){margin:0;min-width:0;height:44px}
 #librarySearch{max-width:440px}
 #librarySort{width:auto;flex:none}

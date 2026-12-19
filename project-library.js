@@ -1,3 +1,5 @@
+import {destination} from './dynamic-url.js'
+
 const el=id=>document.getElementById(id)
 const pageSize=12
 // Don't download full-resolution photos and AI layers just to list projects.
@@ -6,8 +8,8 @@ const columns=['id','name','created_at','uses_art:project->art->useAI','base_des
   ...previewFields.map(key=>key+':project->'+key)].join(',')
 const date=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'})
 
-export function projectPage(client,owner,term,sort,start){
-  let query=client.from('qr_projects').select(columns,{count:'exact'}).eq('owner_id',owner)
+export function projectPage(client,owner,term,sort,start,dynamic=false){
+  let query=client.from('qr_projects').select(dynamic?columns+',destination,destination_revision':columns,{count:'exact'}).eq('owner_id',owner)
   if(term) query=query.ilike('name','%'+term.replace(/[\\%_]/g,'\\$&')+'%')
   return query.order(sort==='name'?'name':'created_at',{ascending:sort!=='new'})
     .order('id').range(start,start+pageSize-1)
@@ -16,6 +18,51 @@ export function projectPage(client,owner,term,sort,start){
 export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   const page=el('library'),list=el('projectList'),search=el('librarySearch'),sort=el('librarySort')
   const status=el('libraryStatus'),more=el('moreCodes'),retry=el('libraryRetry')
+  const create=el('newDynamic'),modal=el('dynamicDialog'),submit=el('dynamicSubmit')
+  const target=el('dynamicTarget'),name=el('dynamicName'),errorText=el('dynamicError')
+  let pending
+  function manage(owner,item){
+    pending={owner,item}
+    el('dynamicTitle').textContent=item?'Change destination':'New dynamic link'
+    el('dynamicNameRow').hidden=name.disabled=!!item
+    name.value=item?.name || ''
+    target.value=item?.destination || ''
+    errorText.textContent=''
+    el('dynamicInfo').textContent=item
+      ? 'All copies of “'+item.name+'” will open the new website. No reprint needed.'
+      : 'Anyone with the code can open its destination via MakeItQR. Only use public links. The code needs this service and your saved project to stay available.'
+    submit.textContent=item?'Save destination':'Create dynamic QR'
+    modal.showModal()
+    if(item) target.focus()
+    else name.focus()
+  }
+  el('dynamicForm').onsubmit=async event=>{
+    event.preventDefault()
+    if(!pending || submit.disabled) return
+    const action=pending,{owner,item}=action
+    submit.disabled=true
+    errorText.textContent=''
+    try{
+      const url=destination(target.value)
+      const title=name.value.trim()
+      if(!item && !title) throw Error('Enter a project name.')
+      const session=await account()
+      if(action!==pending || !modal.open) return
+      if(session.owner!==owner || !session.dynamic) throw Error('Reopen My QR Codes and try again.')
+      const table=session.client.from('qr_projects')
+      const query=item
+        ? table.update({destination:url}).eq('id',item.id).eq('owner_id',owner).eq('destination_revision',item.destination_revision)
+        : table.insert({name:title,project:{},destination:url})
+      const {error}=await query.select('id').single()
+      if(action!==pending) return
+      if(error) throw Error('Could not save. Refresh My QR Codes and check for changes before retrying.')
+      modal.close()
+      if(!item){search.value='';sort.value='new'}
+      await load(false,item?'Destination updated. Your QR code stays the same.':'Dynamic QR saved. Choose Edit to customise and download it.')
+    }catch(error){
+      if(action===pending) errorText.textContent=error.message
+    }finally{submit.disabled=false}
+  }
   let version=0,timer
   const oldArt=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
     for(const entry of entries) if(entry.isIntersecting){
@@ -31,6 +78,9 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   }
   function hide(){
     cancel()
+    pending=null
+    if(modal.open) modal.close()
+    create.hidden=true
     oldArt?.disconnect()
     page.hidden=true
     list.replaceChildren()
@@ -68,6 +118,8 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     const project=item
     const mode=project.mode==='art'?'AI QR':project.designer?'Designer':'Classic'
     meta.textContent=(project.draft?'Draft · ':'')+mode+' · '+date.format(new Date(item.created_at))
+    const managed=project.fields?.url==='https://makeitqr.com/r/'+item.id
+    if(managed) meta.textContent='Dynamic · '+mode
     const preview=document.createElement('span')
     preview.className='projectThumb'
     const locked=project.kind==='wifi' && project.fields?.security!=='nopass'
@@ -111,13 +163,23 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
       if(value.length>100) throw Error('Use a name up to 100 characters.')
       return mutate(client.from('qr_projects').update({name:value}),valid,()=>renamed(item.id,value))
     }),button('Delete',valid=>{
-      if(!confirm('Permanently delete "'+item.name+'" from your account?')) return
+      if(!confirm('Permanently delete "'+item.name+'" from your account?'+(managed?' All printed copies will stop working.':''))) return
       return mutate(client.from('qr_projects').delete(),valid,()=>removed(item.id))
     }))
-    node.append(open,actions)
+    node.append(open)
+    if(item.destination){
+      const host=document.createElement('span')
+      host.className='targetHost'
+      try{host.textContent=new URL(destination(item.destination)).hostname}
+      catch{host.textContent='Update invalid link'}
+      const change=button('Change destination',()=>manage(owner,item))
+      change.className='changeTarget'
+      node.append(host,change)
+    }
+    node.append(actions)
     return node
   }
-  async function load(append=false){
+  async function load(append=false,notice=''){
     cancel()
     const current=version
     if(!append){oldArt?.disconnect();list.replaceChildren()}
@@ -125,21 +187,30 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     status.textContent='Loading your codes…'
     list.setAttribute('aria-busy','true')
     try{
-      const {client,owner}=await account()
+      const {client,owner,dynamic}=await account()
       if(current!==version) return
       if(!owner){
         status.textContent='Log in to see your saved QR codes.'
         login()
         return
       }
-      const {data,error,count}=await projectPage(client,owner,term,sort.value,start)
+      let result=await projectPage(client,owner,term,sort.value,start,dynamic)
+      // Keep the original library available during a deploy or schema-cache refresh.
+      if(dynamic && result.error && current===version){
+        result=await projectPage(client,owner,term,sort.value,start)
+        notice='Dynamic links are temporarily unavailable.'
+        create.hidden=true
+      }else if(current===version) create.hidden=!dynamic
+      const {data,error,count}=result
       if(current!==version) return
       if(error) throw error
+      create.onclick=()=>manage(owner)
       list.append(...data.map(item=>card(item,client,owner)))
       const total=list.childElementCount
       more.hidden=!data.length || total>=count
       status.textContent=total ? (total<count?total+' of ':'')+count+(count===1?' project':' projects')
         : term?'No projects match your search.':'No saved codes yet. Create a QR code and choose Save.'
+      if(notice) status.textContent=notice
     }catch{
       if(current!==version) return
       status.textContent='Could not load your codes. Check your connection and try again.'
