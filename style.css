@@ -600,7 +600,7 @@ main{padding-top:24px}
 #moderation .heading{justify-content:space-between}
 #moderation button,#moderateQR{min-height:44px;min-width:44px}
 #moderateQR{padding:0 12px;background:var(--tint);color:var(--accent);border-radius:11px}
-#moderation form{padding:14px 0 0;box-shadow:none;display:grid;gap:14px}
+#moderation form{padding:14px 0 0;border:0;box-shadow:none;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 #moderation form[hidden]{display:none}
 #moderation input,#moderation select{font-size:16px;min-width:0}
 #moderation label,#moderation form>*{min-width:0}
@@ -608,7 +608,7 @@ main{padding-top:24px}
 #reviewConfirm{flex:0 0 20px;width:20px;height:20px}
 #reviewTarget{display:block;overflow-wrap:anywhere;margin-top:6px;font-weight:600}
 #reviewImpact{margin:0}
-#reviewLookup,#reviewApply{background:var(--primary);color:white;border-radius:12px}
+#reviewLookup,#reviewApply{width:100%;height:auto;padding:10px 14px;background:var(--primary);color:white;border-radius:12px}
 #reviewApply[data-action="suspend"]{background:#a32031}
 #dynamicDialog .heading button{width:44px;height:44px}
 #dynamicForm{display:grid;gap:16px;padding:12px 0 0;box-shadow:none}
