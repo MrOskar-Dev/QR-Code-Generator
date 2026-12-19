@@ -95,6 +95,7 @@ export function mountProjects({snapshot,restore,clear,thumbnail=savedPreview,nav
   const dialog=el('projects'),note=el('projectNote'),name=el('projectName')
   const params=new URLSearchParams(location.search)
   let returning=params.has('login') || params.has('code') || params.has('error_description')
+  const editorTabKey='makeitqr:editor-sign-in'
   let client,uid,active,loading=false,google=false
   let intent='library',connecting
   function header(signedIn){
@@ -262,6 +263,24 @@ export function mountProjects({snapshot,restore,clear,thumbnail=savedPreview,nav
       if(returning){
         history.replaceState(null,'','/#home')
         returning=false
+        let fromEditor=false
+        try{
+          fromEditor=sessionStorage.getItem(editorTabKey)==='1'
+          sessionStorage.removeItem(editorTabKey)
+        }catch{ /* Storage may be disabled. */ }
+        if(uid && !params.has('error_description') &&
+          window.matchMedia('(display-mode: standalone), (pointer: coarse), (max-width: 767px)').matches){
+          // A mobile OAuth handoff can retain the browser's desktop viewport.
+          // Only reload the callback document, once the session is stored and URL clean.
+          if(fromEditor){
+            window.close()
+            message('Signed in. Return to your original tab to save your design.')
+          }else{
+            dialog.close()
+            location.reload()
+          }
+          return
+        }
         if(uid && !note.textContent) message('Signed in. If you started in another tab, return there to save your design.')
       }
     })
@@ -277,7 +296,11 @@ export function mountProjects({snapshot,restore,clear,thumbnail=savedPreview,nav
         redirectTo:location.origin+'/?login=return#art',skipBrowserRedirect:true
       }})
       if(error || !data.url) throw Error('Google sign-in is unavailable.')
-      if(tab){tab.location.replace(data.url);message('Sign in, then return to this tab to save your design.')}
+      if(tab){
+        try{tab.sessionStorage.setItem(editorTabKey,'1')}catch{ /* Manual return still works. */ }
+        tab.location.replace(data.url)
+        message('Sign in, then return to this tab to save your design.')
+      }
       else location.assign(data.url)
     }catch(error){tab?.close();throw error}
   })

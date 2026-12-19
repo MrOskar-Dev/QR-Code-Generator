@@ -27,7 +27,7 @@ test('library filters all owner projects server-side before pagination and stabi
   ])
 })
 
-test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
+function projectUI(t){
   const elements={}
   const element=()=>({value:'',textContent:'',childElementCount:0,
     addEventListener(){},setAttribute(){},removeAttribute(){},replaceChildren(){this.childElementCount=0},
@@ -35,7 +35,7 @@ test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
     append(){this.childElementCount++}})
   const get=id=>elements[id]??=element()
   const tick=()=>new Promise(resolve=>setImmediate(resolve))
-  let session,notify,saved,focus
+  let focus
   const globals={
     document:{getElementById:get,createElement:element,body:{classList:{contains:()=>false}}},
     location:{protocol:'https:',search:''},
@@ -47,6 +47,50 @@ test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
     t.after(()=>{if(original) Object.defineProperty(globalThis,key,original);else delete globalThis[key]})
     globalThis[key]=value
   }
+  return {get,tick,focus:()=>focus()}
+}
+
+test('mobile login cleans the callback before reloading once and keeps the editor intact',async t=>{
+  const {get,tick}=projectUI(t)
+  const events=[]
+  let mobile=true,session,marker
+  window.matchMedia=()=>({matches:mobile})
+  window.close=()=>events.push('close')
+  location.reload=()=>events.push('reload')
+  const overrides={
+    history:{replaceState(_,__,url){location.search='';events.push(url)}},
+    sessionStorage:{getItem:()=>marker,removeItem:()=>{marker=null}}
+  }
+  for(const [key,value] of Object.entries(overrides)){
+    const original=Object.getOwnPropertyDescriptor(globalThis,key)
+    t.after(()=>{if(original) Object.defineProperty(globalThis,key,original);else delete globalThis[key]})
+    Object.defineProperty(globalThis,key,{configurable:true,value})
+  }
+  async function visit(search){
+    events.length=0
+    location.search=search
+    mountProjects({},async()=>({auth:{onAuthStateChange(){},async getSession(){return {data:{session}}}}}))
+    await tick()
+    return events
+  }
+  const callback='?login=return&code=example'
+  assert.deepEqual(await visit(callback),['/#home'])
+  assert.match(get('projectNote').textContent,/did not complete/)
+  session={user:{id:'owner',email:'test@example.com'}}
+  assert.deepEqual(await visit(callback),['/#home','reload'])
+  assert.equal(get('projects').open,false)
+  assert.deepEqual(await visit(location.search),[])
+  marker='1'
+  assert.deepEqual(await visit(callback),['/#home','close'])
+  assert.equal(marker,null)
+  assert.deepEqual(await visit('?error_description=cancelled'),['/#home'])
+  mobile=false
+  assert.deepEqual(await visit(callback),['/#home'])
+})
+
+test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
+  const {get,tick,focus}=projectUI(t)
+  let session,notify,saved
   const client={
     auth:{
       onAuthStateChange(callback){notify=callback;notify('INITIAL_SESSION',null)},
