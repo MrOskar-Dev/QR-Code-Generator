@@ -1105,7 +1105,7 @@ projectPages=mountProjects({
       imported:importedQR && {src:captureImage(importedQR)}
     }:null
     const draft=!current || busy || loading || (artistic && !useAI && !!promptField.value.trim())
-    const thumb=aiResult() && !draft && kind!=='wifi'?smallPreview(preview):undefined
+    const thumb=kind==='wifi'?undefined:smallPreview(preview)
     return projectData({version:1,kind,fields,mode,draft,art,thumb,panel,adjust:byId('adjust').open,
       format:byId('format').disabled?oldFormat:byId('format').value,
       designer:designer || artistic,shape,motif,extras,wrapper:fields.wrapper,

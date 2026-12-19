@@ -81,6 +81,8 @@ test('guest actions, Google sign-in from Save, saving and sign-out',async t=>{
   await get('projectSaveRow').onsubmit({preventDefault(){}})
   assert.deepEqual(saved,{name:'Cafe',project:{kind:'text'}})
   assert.equal(get('projectNote').textContent,'Saved to My QR Codes.')
+  assert.equal(get('savedThumb').hidden,false)
+  assert.equal(get('savedThumb').src,'sample')
   get('myCodes').onclick({preventDefault(){}})
   assert.equal(route,'my-qr-codes')
   assert.equal(get('projects').open,false)

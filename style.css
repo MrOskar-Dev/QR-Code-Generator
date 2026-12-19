@@ -372,7 +372,7 @@ main{padding-top:24px}
   :root{--width:1540px;--gap:clamp(16px,1.8vw,32px)}
   .bar,main{width:min(var(--width),94%)}
   .workspace{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}
-  #result{--space:445px;--side:clamp(216px,100dvh - var(--space),560px)}
+  #result{--space:445px;--side:clamp(172px,100dvh - var(--space),236px)}
   #result:has(#adjust:not([hidden])){--space:500px}
   #result:has(#adjust[open]:not([hidden])){--space:560px}
   #result .stage{height:min(calc(var(--side) + 40px),44vw)}
@@ -485,13 +485,13 @@ main{padding-top:24px}
 }
 @media(max-width:800px){
   #result:not(:has(#preview[hidden])){
-    --side:min(46vw,23svh,210px);
+    --side:min(39vw,19svh,156px);
     display:grid;grid-template-columns:minmax(0,1fr) 37%;gap:8px 10px;
     grid-template-rows:auto 1fr auto;align-items:center
   }
   #result>.heading{position:static;grid-column:2;align-items:center;gap:4px}
   #result #status{max-width:none;font-size:11px;padding:4px 6px}
-  #result .stage{grid-area:1 / 1 / 4 / 2;height:100%;min-height:calc(var(--side) + 14px);margin:0}
+  #result .stage{grid-area:1 / 1 / 4 / 2;height:calc(var(--side) + 22px);margin:0}
   #result #preview{width:min(94%,var(--side))}
   #result .saveRow{grid-column:2;grid-row:2;grid-template-columns:1fr;align-self:center}
   #result #adjust{grid-column:1/-1;grid-row:4;margin:0;border:0}
@@ -548,7 +548,7 @@ main{padding-top:24px}
   #editor .advanced>summary{padding:8px 0}
   .bar h1{height:44px}
   footer{padding:6px 0}
-  #result:not(:has(#preview[hidden])){--side:min(44vw,21svh)}
+  #result:not(:has(#preview[hidden])){--side:min(38vw,18svh,144px)}
   #editor #presets img{max-width:44px}
 }
 #describe,#applyBrief{height:46px;border-radius:10px;background:var(--primary);color:white;padding:0 12px}
@@ -594,7 +594,7 @@ main{padding-top:24px}
 #librarySearch{max-width:440px}
 #librarySort{width:auto;flex:none}
 #libraryStatus{font-size:14px;color:var(--muted);margin-bottom:16px}
-#projectList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(234px,100%),1fr));gap:18px}
+#projectList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(186px,100%),1fr));gap:14px}
 #projectList article{background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:18px;box-shadow:var(--shadow);min-width:0}
 #projectList article:hover{border-color:var(--accent)}
 #projectList article[aria-busy]{opacity:.6;pointer-events:none}
@@ -602,8 +602,9 @@ main{padding-top:24px}
 .projectOpen strong{overflow-wrap:anywhere;font-size:16px}
 .projectOpen small{grid-column:1/-1;font-weight:400;color:var(--muted)}
 .projectOpen span:last-child{grid-area:2 / 2;color:var(--accent)}
-.projectThumb{grid-column:1/-1;display:grid;place-items:center;aspect-ratio:1;width:100%;background:var(--soft);border-radius:12px;margin-bottom:8px;color:var(--muted);text-align:center;padding:10px}
-.projectThumb img{width:100%;height:100%;object-fit:contain;min-width:0;max-width:100%}
+.projectThumb{grid-column:1/-1;display:grid;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);height:134px;width:100%;background:var(--soft);border-radius:12px;margin-bottom:6px;color:var(--muted);text-align:center;padding:7px;overflow:hidden}
+.projectThumb img{width:100%;height:100%;object-fit:contain;min-height:0;min-width:0}
+#savedThumb{display:block;object-fit:contain;margin:14px auto 4px;border-radius:8px}
 #projectList article>div{display:flex;justify-content:space-between;margin-top:12px;border-top:1px solid var(--line)}
 #projectList article>div button{min-height:40px;color:var(--muted);font-size:13px}
 #projectList article>div button:last-child{color:var(--error)}
@@ -613,6 +614,7 @@ main{padding-top:24px}
   #profile .profileMenu{position:fixed;top:50px;right:4vw}
   #projectList{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   #projectList article{padding:9px}
+  .projectThumb{height:112px}
   .libraryHeading,.libraryFilters{gap:6px;flex-wrap:wrap}
   #libraryCreate{font-size:13px;padding:0 10px}
   #librarySearch{flex:1}
@@ -716,12 +718,12 @@ body:not(.artistic) #creditButton{display:none}
 #historyTiles button:last-child{position:absolute;top:-5px;right:-5px;width:24px;height:24px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:17px}
 #historyTiles button:last-child:hover{color:var(--error)}
 @media(min-width:801px){
-  :is(.artistic,.designing) #result{--side:clamp(180px,100dvh - var(--space) - 80px,280px)}
+  :is(.artistic,.designing) #result{--side:clamp(156px,100dvh - var(--space) - 80px,212px)}
   :is(.artistic,.designing) #result .stage{height:calc(var(--side) + 28px);margin-bottom:8px}
   #artLibrary{margin-bottom:8px}
 }
 @media(max-width:800px){
-  :is(.artistic,.designing) #result:not(:has(#preview[hidden])){--side:min(40vw,19svh,180px)}
+  :is(.artistic,.designing) #result:not(:has(#preview[hidden])){--side:min(36vw,17svh,142px)}
   #artLibrary{grid-row:4}
   #result:has(#artLibrary:not([hidden]) :is(#historyTiles:not([hidden]),#historyNotice:not(:empty))) #adjust{grid-row:5}
   #historyTiles>div{flex-basis:58px}

@@ -17,6 +17,12 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   const page=el('library'),list=el('projectList'),search=el('librarySearch'),sort=el('librarySort')
   const status=el('libraryStatus'),more=el('moreCodes'),retry=el('libraryRetry')
   let version=0,timer
+  const oldArt=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    for(const entry of entries) if(entry.isIntersecting){
+      oldArt.unobserve(entry.target)
+      entry.target.loadArtwork?.()
+    }
+  }):null
   function cancel(){
     version++
     clearTimeout(timer)
@@ -25,6 +31,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   }
   function hide(){
     cancel()
+    oldArt?.disconnect()
     page.hidden=true
     list.replaceChildren()
     status.textContent=search.value=''
@@ -63,14 +70,30 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     meta.textContent=(project.draft?'Draft · ':'')+mode+' · '+date.format(new Date(item.created_at))
     const preview=document.createElement('span')
     preview.className='projectThumb'
-    try{
-      const src=project.uses_art && !project.thumb?null:thumbnail({
-        ...project,designer:project.mode==='art'?!!project.base_design:project.designer
-      })
-      if(src){image.src=src;preview.append(image)}
-      else preview.textContent=project.kind==='wifi' && project.fields?.security!=='nopass'?'Wi-Fi · Password required'
-        : project.draft?'Draft':'Open to preview'
-    }catch{preview.textContent='Preview unavailable'}
+    const locked=project.kind==='wifi' && project.fields?.security!=='nopass'
+    if(locked) meta.textContent='Wi-Fi · Password required'
+    const fallback=()=>{preview.textContent=locked?'Wi-Fi · Password required':project.draft?'Draft':'Open to preview'}
+    function show(data){
+      try{
+        const src=thumbnail(data)
+        if(!src) return fallback()
+        image.onerror=fallback
+        image.src=src
+        preview.replaceChildren(image)
+      }catch{fallback()}
+    }
+    if(project.uses_art && !project.thumb && !locked){
+      // Only fetch artwork for older cards missing a stored thumbnail, when visible.
+      fallback()
+      preview.loadArtwork=async()=>{
+        try{
+          const {data,error}=await client.from('qr_projects').select('project').eq('owner_id',owner).eq('id',item.id).single()
+          if(!error && node.isConnected && !page.hidden) show(data.project)
+        }catch{ /* The project can still be opened manually. */ }
+      }
+      if(oldArt) oldArt.observe(preview)
+      else queueMicrotask(preview.loadArtwork)
+    }else show(project)
     const label=document.createElement('span')
     label.textContent='Edit'
     open.replaceChildren(preview,title,meta,label)
@@ -97,7 +120,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   async function load(append=false){
     cancel()
     const current=version
-    if(!append) list.replaceChildren()
+    if(!append){oldArt?.disconnect();list.replaceChildren()}
     const start=list.childElementCount,term=search.value.trim()
     status.textContent='Loading your codes…'
     list.setAttribute('aria-busy','true')
@@ -127,6 +150,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   }
   search.oninput=()=>{
     cancel()
+    oldArt?.disconnect()
     list.replaceChildren()
     status.textContent='Searching…'
     timer=setTimeout(load,250)

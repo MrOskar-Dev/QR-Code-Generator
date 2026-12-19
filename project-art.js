@@ -42,9 +42,10 @@ export function artData(raw){
 
 function asImage(image,side){
   const canvas=document.createElement('canvas')
-  const factor=Math.min(1,side/Math.max(image.width,image.height))
-  canvas.width=Math.max(1,Math.round(image.width*factor))
-  canvas.height=Math.max(1,Math.round(image.height*factor))
+  const width=image.naturalWidth || image.width,height=image.naturalHeight || image.height
+  const factor=Math.min(1,side/Math.max(width,height))
+  canvas.width=Math.max(1,Math.round(width*factor))
+  canvas.height=Math.max(1,Math.round(height*factor))
   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
   return canvas
 }
@@ -64,7 +65,8 @@ export function captureImage(image){
 
 export function smallPreview(image){
   if(!image || image.hidden || !image.complete || !image.naturalWidth) return
-  return asImage(image,256).toDataURL('image/png')
+  try{return asImage(image,224).toDataURL('image/png')}
+  catch{return undefined} // A preview failure must never block a project save.
 }
 
 export async function decodeArt(data){

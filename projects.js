@@ -69,7 +69,29 @@ export function projectThumbnail(raw){
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
 
-export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail,navigate,pending=()=>false},createClient=accountClient) {
+export function savedPreview(raw){
+  if(raw.kind==='wifi' && raw.fields?.security!=='nopass'){
+    const ink=/^#[0-9a-f]{6}$/i.test(raw.fields?.ink)?raw.fields.ink:'#7000cd'
+    const icon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="10" fill="white"/><g fill="none" stroke="'+ink+'" stroke-width="6" stroke-linecap="round"><path d="M15 36Q50 6 85 36M27 49Q50 29 73 49M39 62Q50 52 61 62M50 74v1"/></g></svg>'
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icon)
+  }
+  if(raw.thumb && raw.kind!=='wifi') return raster(raw.thumb)
+  if(raw.art?.useAI){
+    const art=raw.art
+    const image=(art.showOriginal?art.source:art.generated) || art.source || art.imported
+    if(image) return raster(image.src)
+  }
+  const designer=raw.mode==='art'?!!(raw.art?.baseDesign ?? raw.base_design):raw.designer
+  const data={...raw,designer,draft:false}
+  try{return projectThumbnail(data)}
+  catch{
+    if(!raw.draft) return null
+    // Use the editor's sample only for the visual, never as the saved destination.
+    return projectThumbnail({...data,kind:'link',fields:{...raw.fields,url:'https://example.com/'}})
+  }
+}
+
+export function mountProjects({snapshot,restore,clear,thumbnail=savedPreview,navigate,pending=()=>false},createClient=accountClient) {
   const dialog=el('projects'),note=el('projectNote'),name=el('projectName')
   const params=new URLSearchParams(location.search)
   let returning=params.has('login') || params.has('code') || params.has('error_description')
@@ -84,6 +106,8 @@ export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail
   const reset=()=>{active=null; name.value=''}
   el('editor').addEventListener('reset',reset)
   function clearSession(){
+    el('savedThumb').hidden=true
+    el('savedThumb').src=''
     header(false)
     library.hide()
     if(location.hash==='#my-qr-codes') navigate('home')
@@ -153,6 +177,13 @@ export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail
     el('projectsTitle').textContent='My QR Codes'
     el('projectSaveRow').hidden=true
     message(project.draft?'Draft saved to My QR Codes.':'Saved to My QR Codes.')
+    try{
+      const src=thumbnail(project)
+      if(src){
+        el('savedThumb').src=src
+        el('savedThumb').hidden=false
+      }
+    }catch{ /* Keep the save confirmation even if a thumbnail cannot render. */ }
     el('viewLibrary').hidden=false
   }
   async function sync(){
@@ -218,6 +249,7 @@ export function mountProjects({snapshot,restore,clear,thumbnail=projectThumbnail
       return
     }
     el('viewLibrary').hidden=true
+    el('savedThumb').hidden=true
     intent=mode
     el('projectGuest').hidden=el('projectAccount').hidden=true
     el('projectsTitle').textContent=mode==='register'?'Register':mode==='login'?'Log in':mode==='save'?'Save project':'My QR Codes'

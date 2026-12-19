@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {projectData,projectThumbnail} from './projects.js'
+import {projectData,projectThumbnail,savedPreview} from './projects.js'
 import {projectPage} from './project-library.js'
 import {decodeArt} from './project-art.js'
 import {readFileSync} from 'node:fs'
+import {smallPreview} from './project-art.js'
 
 const src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 const bounds={x:.06,y:-.1,scale:.5}
@@ -15,6 +16,30 @@ const art={prompt:'A fox with a sign',useAI:true,baseDesign:true,style:'mono',si
   signPosition:{x:.06,y:-.1,scale:.35},photoPosition:{x:1.25,y:0,scale:2.5},
   method:'corner',corner:'top-left',visibility:'50',fit:'fill',invert:true}
 const reopen=data=>projectData(JSON.parse(JSON.stringify(projectData(data))))
+
+test('saved cards show draft styling, existing AI media and a password-free Wi-Fi icon',()=>{
+  const classic=savedPreview(base)
+  assert.match(classic,/^data:image\/svg/)
+  assert.notEqual(classic,savedPreview({...design,wrapper:'',fields:{...base.fields,eyes:'Soft',mask:'auto',frame:'Corners',accent:'#cc0066'}}))
+  assert.equal(savedPreview(reopen({...design,art})),src)
+  assert.equal(savedPreview({...base,thumb:src}),src)
+  const wifi=savedPreview({...base,kind:'wifi',fields:{security:'WPA',password:'secret',ssid:'private'},thumb:src})
+  assert.match(wifi,/^data:image\/svg/)
+  assert.doesNotMatch(wifi,/private|secret|base64/)
+})
+
+test('thumbnail resolution is independent of the displayed size and errors never block saving',t=>{
+  const canvas={getContext:()=>({drawImage(){}}),toDataURL:()=>src}
+  const original=globalThis.document
+  t.after(()=>{if(original) globalThis.document=original;else delete globalThis.document})
+  globalThis.document={createElement:()=>canvas}
+  const image={complete:true,naturalWidth:1024,naturalHeight:1024,width:96,height:96}
+  assert.equal(smallPreview(image),src)
+  assert.equal(canvas.width,224)
+  assert.equal(smallPreview({...image,hidden:true}),undefined)
+  canvas.toDataURL=()=>{throw Error('unavailable')}
+  assert.equal(smallPreview(image),undefined)
+})
 
 test('empty, partial and prompt-only drafts keep their mode without sample content',()=>{
   for(const data of [base,design,{...design,mode:'art',art:{prompt:'Only a prompt'}}]){
