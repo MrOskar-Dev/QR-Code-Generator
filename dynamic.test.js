@@ -129,7 +129,46 @@ test('scan fails closed on invalid rows, missing codes and outages',async()=>{
   }
   assert.equal((await scan(request,env,async()=>{throw Error()})).status,503)
   assert.equal((await scan(new Request(url+'x'),env)).status,404)
-  assert.equal((await scan(new Request(url,{method:'POST'}),env)).status,405)
+  assert.equal((await scan(new Request(url,{method:'POST'}),env)).status,403)
+  assert.equal((await scan(new Request(url,{method:'PUT'}),env)).status,405)
+})
+
+function proceed(link,html){
+  const stamp=html.match(/name="confirm" value="([a-f0-9]{64})"/)[1]
+  return new Request(link,{method:'POST',headers:{Origin:new URL(link).origin},body:new URLSearchParams({confirm:stamp})})
+}
+test('only an explicit confirmation of the current destination can redirect',async()=>{
+  const target='https://example.org/menu?a=1&b=2'
+  const serve=(req,value=target)=>scan(req,env,async()=>Response.json(value))
+  const preview=await serve(new Request(url+'?to=https://example.com/'))
+  assert.equal(preview.status,200)
+  assert.equal(preview.headers.get('location'),null)
+  const html=await preview.text()
+  assert.match(html,/example.org\/menu\?a=1&amp;b=2/)
+  assert.ok(html.includes('/report/#'+code))
+  assert.doesNotMatch(html,/example.com|<script|href="https:|http-equiv/i)
+  const go=await serve(proceed(url,html))
+  assert.equal(go.status,303)
+  assert.equal(go.headers.get('location'),target)
+  assert.equal(go.headers.get('referrer-policy'),'no-referrer')
+  const changed=await serve(proceed(url,html),target+'3')
+  assert.equal(changed.headers.get('location'),null)
+  const next=await changed.text()
+  assert.match(next,/destination has changed/)
+  assert.ok(next.includes('b=23'))
+  assert.equal((await serve(proceed(url,next),target+'3')).headers.get('location'),target+'3')
+  for(const [value,status] of [['suspended',403],[null,404],['http://example.org',404]]){
+    const res=await serve(proceed(url,html),value)
+    assert.equal(res.status,status)
+    assert.equal(res.headers.get('location'),null)
+    assert.doesNotMatch(await res.text(),/example.org|<form/)
+  }
+  const offline=await scan(proceed(url,html),env,async()=>{throw Error()})
+  assert.equal(offline.status,503)
+  assert.equal(offline.headers.get('location'),null)
+  const external=proceed(url,html)
+  external.headers.set('origin','https://example.org')
+  assert.equal((await serve(external)).status,403)
 })
 
 test('a printed QR survives owner edits, isolates accounts and stops on deletion',async t=>{
@@ -161,8 +200,10 @@ test('a printed QR survives owner edits, isolates accounts and stops on deletion
     return Response.json(rows[0].target)
   }
   const first=await scan(new Request(printed+'?to=ignored'),env,send)
-  assert.equal(first.status,302)
-  assert.equal(first.headers.get('location'),'https://example.org/menu')
+  assert.equal(first.status,200)
+  assert.equal(first.headers.get('location'),null)
+  const before=await first.text()
+  assert.equal((await scan(proceed(printed,before),env,send)).headers.get('location'),'https://example.org/menu')
   assert.match(first.headers.get('cache-control'),/no-store/)
   await assert.rejects(db.query('select * from qr_projects'),{code:'42501'})
   await owner(2)
@@ -174,7 +215,10 @@ test('a printed QR survives owner edits, isolates accounts and stops on deletion
   const {rows:[changed]}=await db.query("update qr_projects set destination='https://example.org/new' where id=$1 returning *",[row.id])
   assert.equal(changed.destination_revision,1)
   assert.equal(projectThumbnail(changed.project),preview)
-  assert.equal((await scan(new Request(printed,{method:'HEAD'}),env,send)).headers.get('location'),'https://example.org/new')
+  assert.equal((await scan(new Request(printed,{method:'HEAD'}),env,send)).headers.get('location'),null)
+  const refreshed=await scan(proceed(printed,before),env,send)
+  assert.equal(refreshed.status,200)
+  assert.equal((await scan(proceed(printed,await refreshed.text()),env,send)).headers.get('location'),'https://example.org/new')
   await owner(1)
   await db.query('delete from qr_projects where id=$1',[row.id])
   assert.equal((await scan(new Request(printed),env,send)).status,404)

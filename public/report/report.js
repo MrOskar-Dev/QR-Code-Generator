@@ -11,6 +11,11 @@ export function setupReport(doc){
   const get=selector=>doc.querySelector(selector)
   const form=get('form'),code=get('#code'),problem=get('#problem'),section=get('section')
   const output=get('textarea'),link=get('.action'),status=get('[role=status]')
+  const fragment=doc.location?.hash.slice(1)
+  if(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(fragment)){
+    code.value=fragment
+    get('#hint').textContent='We filled in the code ID from the QR preview. You don’t need to scan again.'
+  }
   function reset(){
     section.hidden=true
     link.removeAttribute('href')

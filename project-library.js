@@ -55,8 +55,8 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     el('dynamicInfo').textContent=item?.suspended
       ? 'This code is suspended. Updating the destination will not restore it. Request review at contact@makeitqr.com.'
       : item
-      ? 'All copies of “'+item.name+'” will open the new website. No reprint needed.'
-      : 'Anyone with the code can open its destination via MakeItQR. Only use public links. The code needs this service and your saved project to stay available.'
+      ? 'All copies of "'+item.name+'" will show the new destination before visitors continue. No reprint needed.'
+      : 'People will see makeitqr.com on the scan link, then check the website before continuing. Use public links only. Keep this project saved so the code works.'
     submit.textContent=item?'Save destination':'Create dynamic QR'
     modal.showModal()
     if(item) target.focus()

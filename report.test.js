@@ -26,7 +26,8 @@ test('report drafts contain a moderation ID and fixed choices only',()=>{
 test('form clears stale drafts and flags invalid links without sending',()=>{
   const fields={}
   const get=s=>fields[s]??={removeAttribute(k){delete this[k]},setAttribute(k,v){this[k]=v},focus(){}}
-  setupReport({querySelector:get})
+  setupReport({querySelector:get,location:{hash:'#'+id}})
+  assert.equal(get('#code').value,id)
   const submit=()=>get('form').onsubmit({preventDefault(){}})
   get('#code').value=url
   get('#reason').value='Malware'

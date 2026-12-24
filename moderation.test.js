@@ -53,14 +53,15 @@ test('Moderation is admin-only, reversible and bound to the reviewed revision',a
     for(const method of ['GET','HEAD']){
       const res=await scan(new Request(link,{method}),env,async()=>Response.json(await value('resolve_dynamic_qr($1)',[id])))
       assert.equal(res.status,status)
-      assert.equal(res.headers.get('location'),target)
+      assert.equal(res.headers.get('location'),null)
       assert.match(res.headers.get('cache-control'),/no-store/)
       const body=await res.text()
       if(method==='HEAD') assert.equal(body,'')
+      else if(target) assert.ok(body.includes(target))
       else if(status===403){assert.match(body,/suspended/);assert.doesNotMatch(body,/example.org|Phishing/)}
     }
   }
-  await check(302,'https://example.org/menu')
+  await check(200,'https://example.org/menu')
   await assert.rejects(decide(0,true),denied)
   await as(1)
   assert.equal(await value('qr_is_admin()'),false)
@@ -92,7 +93,7 @@ test('Moderation is admin-only, reversible and bound to the reviewed revision',a
   assert.equal(await decide(1,false),false)
   assert.equal(await decide(2,false),true)
   assert.equal(await decide(0,true),false)
-  await check(302,'https://example.org/new')
+  await check(200,'https://example.org/new')
   await db.exec('reset role')
   assert.equal(await value('(select count(*)::int from qr_moderation.events)'),2)
   await db.exec('delete from qr_moderation.admins')
