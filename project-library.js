@@ -21,6 +21,12 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
   const status=el('libraryStatus'),more=el('moreCodes'),retry=el('libraryRetry')
   const create=el('newDynamic'),modal=el('dynamicDialog'),submit=el('dynamicSubmit')
   const target=el('dynamicTarget'),name=el('dynamicName'),errorText=el('dynamicError')
+  function clearTargetError(){
+    target.removeAttribute('aria-invalid')
+    target.removeAttribute('aria-describedby')
+    errorText.textContent=''
+  }
+  target.oninput=clearTargetError
   let pending
   const moderation=mountModeration(account,()=>load())
   function manage(owner,item){
@@ -29,7 +35,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     el('dynamicNameRow').hidden=name.disabled=!!item
     name.value=item?.name || ''
     target.value=item?.destination || ''
-    errorText.textContent=''
+    clearTargetError()
     el('dynamicInfo').textContent=item?.suspended
       ? 'This code is suspended. Updating the destination will not restore it. Request review at contact@makeitqr.com.'
       : item
@@ -45,9 +51,17 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
     if(!pending || submit.disabled) return
     const action=pending,{owner,item}=action
     submit.disabled=true
-    errorText.textContent=''
+    clearTargetError()
     try{
-      const url=destination(target.value)
+      let url
+      try { url=destination(target.value) }
+      catch(error){
+        errorText.textContent=error.message
+        target.setAttribute('aria-invalid','true')
+        target.setAttribute('aria-describedby','dynamicError')
+        target.focus()
+        return
+      }
       const title=name.value.trim()
       if(!item && !title) throw Error('Enter a project name.')
       const session=await account()

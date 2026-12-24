@@ -25,11 +25,25 @@ export function website(input, {allowHttp=false}={}) {
 export function publicWebsite(input) {
   const invalid = () => { throw Error('Enter a public HTTPS website, such as https://example.com/menu.') }
   let url
-  try { url = website(input) } catch { invalid() }
+  try { url = website(input) } catch {
+    if (typeof input !== 'string') invalid()
+    const raw = input.trim()
+    if (/^http:\/\//i.test(raw)) throw Error('This link uses HTTP. Enter an address that starts with https:// instead.')
+    if (/^(?:https:\/\/)?[^/?#]*@/i.test(raw)) throw Error('Remove the login details and @ before the website name.')
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^https:/i.test(raw))
+      throw Error('Only HTTPS links are supported. Paste a website address starting with https://.')
+    invalid()
+  }
   const host = url.hostname
-  if (url.port || url.href.length > 2048 || !/\.[a-z][a-z0-9-]+$/.test(host) ||
+  if (url.port) throw Error('Use an HTTPS link with the standard port (443).')
+  if (url.href.length > 2048) throw Error('This link is too long. Use a shorter website address.')
+  if (host.startsWith('[') || /^[0-9.]+$/.test(host))
+    throw Error('Use a public website name instead of an IP address.')
+  if (host === 'localhost' ||
       /\.(?:local|localhost|internal|lan|home|invalid)$/.test(host) ||
-      /(^|\.)home\.arpa$/.test(host)) invalid()
+      /(^|\.)home\.arpa$/.test(host))
+    throw Error('This address is for a local network. Enter a public HTTPS website.')
+  if (!/\.[a-z][a-z0-9-]+$/.test(host)) invalid()
   return url
 }
 

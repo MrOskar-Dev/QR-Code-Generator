@@ -40,6 +40,16 @@ test('My QR Codes creates a link and changes only its destination',async t=>{
   get('newDynamic').onclick()
   const submit=()=>get('dynamicForm').onsubmit({preventDefault(){}})
   get('dynamicName').value='Menu'
+  assert.equal(get('dynamicSubmit').textContent,'Create dynamic QR')
+  for(const [input,reason] of [['http://example.org',/uses HTTP/],['https://127.0.0.1',/IP address/],
+    ['https://user@example.org',/@/],['https://localhost',/local network/],['ftp://example.org',/Only HTTPS/]]){
+    get('dynamicTarget').value=input
+    await submit()
+    assert.match(get('dynamicError').textContent,reason)
+    assert.equal(get('dynamicSubmit').disabled,false)
+    get('dynamicTarget').oninput()
+    assert.equal(get('dynamicError').textContent,'')
+  }
   get('dynamicTarget').value='javascript:bad'
   await submit()
   assert.equal(writes.length,0)
@@ -49,6 +59,10 @@ test('My QR Codes creates a link and changes only its destination',async t=>{
   const card=get('projectList').children[0]
   await card.children.find(x=>x.className==='changeTarget').onclick()
   assert.equal(get('dynamicTarget').value,writes[0].destination)
+  assert.equal(get('dynamicSubmit').textContent,'Save destination')
+  get('dynamicTarget').value='http://example.org'
+  await submit()
+  assert.match(get('dynamicError').textContent,/uses HTTP/)
   get('dynamicTarget').value='https:///example.org'
   await submit()
   assert.equal(writes.length,1)
