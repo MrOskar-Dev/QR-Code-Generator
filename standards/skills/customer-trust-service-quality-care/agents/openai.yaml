@@ -1,0 +1,4 @@
+interface:
+  display_name: "Customer Trust, Service Quality & Customer Care"
+  short_description: "Check customer promises, support and recovery in MakeItQR"
+  default_prompt: "Use $customer-trust-service-quality-care to review this MakeItQR change from the perspective of a creator, a scanner and someone needing help."

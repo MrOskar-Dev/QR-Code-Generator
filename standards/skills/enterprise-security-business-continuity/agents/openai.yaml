@@ -1,0 +1,4 @@
+interface:
+  display_name: "Enterprise Security & Business Continuity"
+  short_description: "Protect business accounts and recover critical QR services"
+  default_prompt: "Use $enterprise-security-business-continuity to assess this MakeItQR change for business access, service continuity and tested recovery."
