@@ -121,7 +121,7 @@ footer{justify-content:center;padding:25px 0}
 footer svg{width:15px}
 footer{flex-wrap:wrap;gap:4px 12px}
 footer>span{display:flex;gap:6px;align-items:center}
-footer nav{display:flex;gap:16px}
+footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px}
 footer nav a{color:var(--accent);padding:9px 0;text-underline-offset:3px}
 #installApp{color:var(--accent);font-size:13px;font-weight:600;min-height:36px}
 #offlineStatus{flex-basis:100%;justify-content:center;text-align:center}

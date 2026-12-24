@@ -1,0 +1,15 @@
+form,section{border-bottom:1px solid #8794ab66;padding-bottom:24px}
+label,small{display:block}
+label{margin-top:18px;font-weight:650}
+small{font-size:.92rem}
+input,select,textarea,button,.action{font:inherit;border-radius:10px;padding:10px 12px;margin-top:6px}
+input,select,textarea{width:100%;border:1px solid #8190a8;background:transparent;color:inherit}
+textarea{resize:vertical;overflow-wrap:anywhere}
+button,.action{display:inline-block;background:#7100cc;color:white;font-weight:600;cursor:pointer;border:0;text-decoration:none}
+.copy{color:inherit;background:transparent;border:1px solid #8190a8;margin-inline-end:8px}
+:focus-visible{outline:3px solid #9970ff;outline-offset:3px}
+#problem{color:#ac153d;font-weight:600}
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark}
+  #problem{color:#ffabbc}
+}

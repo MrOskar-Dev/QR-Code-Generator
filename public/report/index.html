@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Report a suspicious QR code | MakeItQR</title>
+  <link rel="canonical" href="https://makeitqr.com/report/">
+  <link rel="icon" href="/qr-192.png">
+  <link rel="stylesheet" href="/legal.css">
+  <link rel="stylesheet" href="/report/report.css">
+  <script type="module" src="/report/report.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/qr-192.png" width="36" height="36" alt=""><strong>MakeIt<b>QR</b></strong></a>
+  <a href="/">Back to MakeItQR</a>
+</header>
+<main>
+  <h1>Report a suspicious QR code</h1>
+  <p>We can review and suspend dynamic links that start with <strong>makeitqr.com/r/</strong>. You don’t need an account.</p>
+  <p class="intro">Keep the suspicious site closed. Never include passwords, payment details or private links in a report.</p>
+  <form hidden autocomplete="off">
+    <label for="code">MakeItQR scan link or code ID</label>
+    <small id="hint">Use the original scan link, not the website it opened.</small>
+    <input id="code" required aria-describedby="hint problem" spellcheck="false" autocapitalize="off">
+    <small role="alert" id="problem"></small>
+    <label for="reason">What did you notice?</label>
+    <select id="reason" required>
+      <option value="">Choose a reason</option>
+      <option value="Phishing">Fake login or payment request</option>
+      <option value="Malware">Suspicious download</option>
+      <option value="Impersonation">Someone posing as another person or brand</option>
+      <option value="Other abuse">Something else</option>
+    </select>
+    <label for="when">When did you notice it?</label>
+    <select id="when" required>
+      <option value="">Choose an approximate time</option>
+      <option>Within the last hour</option>
+      <option>Within the last 24 hours</option>
+      <option>Within the last week</option>
+      <option>Earlier or unsure</option>
+    </select>
+    <p>Review the draft here, then send it from your email account. We’ll see your email address when you send it.</p>
+    <button>Prepare email</button>
+  </form>
+  <section hidden aria-labelledby="review">
+    <h2 tabindex="-1" id="review">Your draft is ready</h2>
+    <p>Nothing has been sent yet. Open your email app and press Send, or copy this text into an email to <strong>contact@makeitqr.com</strong>.</p>
+    <textarea readonly rows="5" aria-label="Report text"></textarea>
+    <a class="action">Open email app</a>
+    <button type="button" class="copy">Copy report</button>
+    <span role="status"></span>
+  </section>
+  <h2>Missing the scan link?</h2>
+  <p>Email <a href="mailto:contact@makeitqr.com">contact@makeitqr.com</a> with any code ID you have, what happened and roughly when. You don’t need to scan again.</p>
+  <p>We review reports before taking action. Reporting a code does not automatically suspend it.</p>
+</main>
+<footer><a href="/">MakeItQR</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms of Use</a></footer>
+</body>
+</html>
