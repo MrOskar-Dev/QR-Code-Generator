@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {PGlite} from '@electric-sql/pglite'
+import {createClient} from '@supabase/supabase-js'
 import {destination} from './dynamic-url.js'
 import {scan} from './netlify/functions/scan.mjs'
 import {accountConfig} from './netlify/functions/account.mjs'
@@ -37,7 +38,8 @@ test('My QR Codes creates a link and changes only its destination',async t=>{
       },
       update(data){if(!failure){writes.push(data);Object.assign(items[0],data)}return this}}
   }}
-  const library=mountLibrary({account:async()=>({client,owner:'owner',dynamic:true}),thumbnail:()=>null})
+  let activeClient=client
+  const library=mountLibrary({account:async()=>({client:activeClient,owner:'owner',dynamic:true}),thumbnail:()=>null})
   await library.show()
   get('newDynamic').onclick()
   const submit=()=>get('dynamicForm').onsubmit({preventDefault(){}})
@@ -79,6 +81,27 @@ test('My QR Codes creates a link and changes only its destination',async t=>{
   await submit()
   assert.match(get('dynamicError').textContent,/changing destinations.*2 minutes/)
   assert.equal(get('dynamicSubmit').disabled,false)
+  // Exercise the SDK's HTTP parsing without connecting to a real project.
+  let response
+  activeClient=createClient(env.SUPABASE_URL,env.SUPABASE_PUBLISHABLE_KEY,{
+    auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+    global:{fetch:async()=>response}
+  })
+  for(const [status,body,expected] of [
+    [429,JSON.stringify(failure),/changing destinations.*2 minutes/],
+    [429,'Too Many Requests',/Too many requests/],
+    [429,'',/Too many requests/],
+    [429,'{"message":"gateway limit"}',/Too many requests/],
+    [406,'{"code":"PGRST116"}',/Could not save/]
+  ]){
+    response=new Response(body,{status})
+    await submit()
+    assert.match(get('dynamicError').textContent,expected)
+    assert.equal(get('dynamicDialog').open,true)
+    assert.equal(get('dynamicTarget').value,'example.org/summer')
+    assert.equal(get('dynamicSubmit').disabled,false)
+  }
+  activeClient=client
   failure=null
   await submit()
   assert.deepEqual(writes[1],{destination:'https://example.org/summer'})

@@ -3,11 +3,13 @@ import {mountModeration} from './moderation.js'
 
 const el=id=>document.getElementById(id)
 const pageSize=12
-function limitMessage(error){
-  if(error?.code!=='PT429') return
-  const action=error.message==='dynamic_create_limit'?'creating dynamic codes':
-    error.message==='dynamic_edit_limit'?'changing destinations':null
-  if(!action) return
+function limitMessage(error,status){
+  const action=error?.message==='dynamic_create_limit'?'creating dynamic codes':
+    error?.message==='dynamic_edit_limit'?'changing destinations':null
+  if(error?.code!=='PT429' || !action){
+    if(status===429) return 'Too many requests. Wait a moment, then try saving again.'
+    return
+  }
   const seconds=Number(error.details)
   let retry='Try again later.'
   if(Number.isSafeInteger(seconds) && seconds>0 && seconds<=86400){
@@ -85,9 +87,9 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
       const query=item
         ? table.update({destination:url}).eq('id',item.id).eq('owner_id',owner).eq('destination_revision',item.destination_revision)
         : table.insert({name:title,project:{},destination:url})
-      const {error}=await query.select('id').single()
+      const {error,status:writeStatus}=await query.select('id').single()
       if(action!==pending) return
-      if(error) throw Error(limitMessage(error) || 'Could not save. Refresh My QR Codes and check for changes before retrying.')
+      if(error || writeStatus===429) throw Error(limitMessage(error,writeStatus) || 'Could not save. Refresh My QR Codes and check for changes before retrying.')
       modal.close()
       if(!item){search.value='';sort.value='new'}
       await load(false,item?.suspended?'Destination updated. The code remains suspended.':item?'Destination updated. Your QR code stays the same.':'Dynamic QR saved. Choose Edit to customise and download it.')
