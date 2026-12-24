@@ -84,6 +84,41 @@ Choose AI QR and Shape the QR dots. Upload a graphic offline. Drag and scale it 
 ![Designer motifs](Designer-patterns.png)
 ## Dynamic website codes
 
+### Per-account write limits
+
+After the validation migration, deploy the client with PT429 handling first. Test
+supabase/dynamic-limits.sql once in an isolated Supabase project before production.
+Verify that 11 simultaneous creates from one fresh account allow 10 and reject one,
+that the Data API returns HTTP 429 with code PT429 and retry seconds in details,
+and that active and suspended scans still behave correctly. The local PGlite suite
+tests batch writes and rollback, but does not model concurrent database sessions.
+
+The trigger counts successful dynamic inserts (10/60s and 100/24h) and actual
+destination changes (15/60s and 200/24h) separately. It checks rolling windows
+per owner and counts each row. Failed batches roll back together. No backfill.
+Deletes do not refund writes. Static saves, scans and moderation do not consume
+these limits. Failed requests, multiple accounts and API traffic volume need
+separate controls. A limiter error stops the write. Scans do not query counters.
+Timestamps older than 24h are discarded on the next successful write for that
+operation. Inactive rows persist until account deletion or administrative cleanup.
+
+Only a database administrator should adjust overrides after checking the owner ID
+and expected workload. Keep qr_limits outside exposed schemas. Example for a
+reviewed single account using a UUID parameter, with edit limits left unchanged:
+
+```sql
+insert into qr_limits.overrides(owner_id,create_minute,create_day)
+values ($1,30,500) on conflict (owner_id) do update
+set create_minute=excluded.create_minute, create_day=excluded.create_day;
+```
+
+Delete the corresponding override to return to defaults. History still counts.
+For emergency rollback disable only the limit_dynamic_writes trigger on
+public.qr_projects. This pauses enforcement and accounting. Keep validation,
+ownership and moderation enabled. Recheck scans and writes before re-enabling.
+
+### Initial setup
+
 For installations with moderation enabled, apply supabase/validate-destination.sql once after
 supabase/moderation.sql. It checks new destinations, edits and restorations without rewriting
 existing rows. Test on a separate database first. Keep scan-time validation enabled for legacy

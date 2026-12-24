@@ -25,15 +25,17 @@ test('My QR Codes creates a link and changes only its destination',async t=>{
   globalThis.document={createElement:element,getElementById:get}
   t.after(()=>{delete globalThis.document})
   const items=[],writes=[]
+  let failure
   const client={from(){
     return {select(){return this},eq(){return this},order(){return this},
-      range(){return {data:items,count:items.length}},single(){return {error:null}},
+      range(){return {data:items,count:items.length}},single(){return {error:failure}},
       insert(data){
+        if(failure) return this
         writes.push(data)
         items.push({...data,id:code,created_at:new Date(),fields:{url},destination_revision:0})
         return this
       },
-      update(data){writes.push(data);Object.assign(items[0],data);return this}}
+      update(data){if(!failure){writes.push(data);Object.assign(items[0],data)}return this}}
   }}
   const library=mountLibrary({account:async()=>({client,owner:'owner',dynamic:true}),thumbnail:()=>null})
   await library.show()
@@ -54,6 +56,12 @@ test('My QR Codes creates a link and changes only its destination',async t=>{
   await submit()
   assert.equal(writes.length,0)
   get('dynamicTarget').value='example.org/menu'
+  failure={code:'PT429',message:'dynamic_create_limit',details:'45'}
+  await submit()
+  assert.match(get('dynamicError').textContent,/creating dynamic codes.*45 seconds/)
+  assert.equal(get('dynamicDialog').open,true)
+  assert.equal(get('dynamicTarget').value,'example.org/menu')
+  failure=null
   await submit()
   assert.equal(writes[0].destination,'https://example.org/menu')
   const card=get('projectList').children[0]
@@ -67,6 +75,11 @@ test('My QR Codes creates a link and changes only its destination',async t=>{
   await submit()
   assert.equal(writes.length,1)
   get('dynamicTarget').value='example.org/summer'
+  failure={code:'PT429',message:'dynamic_edit_limit',details:'61'}
+  await submit()
+  assert.match(get('dynamicError').textContent,/changing destinations.*2 minutes/)
+  assert.equal(get('dynamicSubmit').disabled,false)
+  failure=null
   await submit()
   assert.deepEqual(writes[1],{destination:'https://example.org/summer'})
   assert.equal(get('dynamicDialog').open,false)

@@ -3,6 +3,20 @@ import {mountModeration} from './moderation.js'
 
 const el=id=>document.getElementById(id)
 const pageSize=12
+function limitMessage(error){
+  if(error?.code!=='PT429') return
+  const action=error.message==='dynamic_create_limit'?'creating dynamic codes':
+    error.message==='dynamic_edit_limit'?'changing destinations':null
+  if(!action) return
+  const seconds=Number(error.details)
+  let retry='Try again later.'
+  if(Number.isSafeInteger(seconds) && seconds>0 && seconds<=86400){
+    const minutes=seconds>=60
+    const amount=minutes?Math.ceil(seconds/60):seconds
+    retry='Try again in '+amount+' '+(minutes?'minute':'second')+(amount===1?'':'s')+'.'
+  }
+  return 'You’ve reached the limit for '+action+'. '+retry+' Your existing codes are unchanged.'
+}
 // Don't download full-resolution photos and AI layers just to list projects.
 const previewFields=['version','mode','draft','thumb','kind','designer','shape','motif','wrapper','position','extras','fields','logo']
 const columns=['id','name','created_at','uses_art:project->art->useAI','base_design:project->art->baseDesign',
@@ -73,7 +87,7 @@ export function mountLibrary({account,thumbnail,edit,removed,renamed,login}){
         : table.insert({name:title,project:{},destination:url})
       const {error}=await query.select('id').single()
       if(action!==pending) return
-      if(error) throw Error('Could not save. Refresh My QR Codes and check for changes before retrying.')
+      if(error) throw Error(limitMessage(error) || 'Could not save. Refresh My QR Codes and check for changes before retrying.')
       modal.close()
       if(!item){search.value='';sort.value='new'}
       await load(false,item?.suspended?'Destination updated. The code remains suspended.':item?'Destination updated. Your QR code stays the same.':'Dynamic QR saved. Choose Edit to customise and download it.')
