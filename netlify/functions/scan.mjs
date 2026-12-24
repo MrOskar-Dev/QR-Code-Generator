@@ -1,19 +1,21 @@
 import {accountConfig} from './account.mjs'
 import {destination} from '../../dynamic-url.js'
 import {createHash} from 'node:crypto'
+import {domainWarning} from '../../domain-warning.mjs'
 
 export const config = {path:'/r/:code'}
 const headers = {'Cache-Control':'private, no-store','Netlify-CDN-Cache-Control':'no-store',
   'Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow',
   'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'}
 
-function preview(code,url,stamp,changed){
+function preview(code,url,stamp,changed,warning){
+  const report=`<a href="/report/#${code}">Report suspicious QR code</a>`
   const address=url.href.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   return `<!doctype html>
 <html lang="en-GB"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="format-detection" content="telephone=no">
-<title>Check the destination | MakeItQR</title>
+<title>${warning?'Possible lookalike address':'Check the destination'} | MakeItQR</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:16px;background:#f4f6fb;color:#131e34;font:1rem/1.5 "Segoe UI",Arial,sans-serif}
@@ -30,6 +32,10 @@ form{margin:20px 0 8px}
 button{font:inherit;font-weight:650;width:100%;border:0;border-radius:12px;padding:14px;background:#7300cf;color:white}
 a{display:block;text-align:center;text-underline-offset:3px}
 strong{display:block;padding:12px;margin-bottom:18px;border-radius:10px;background:#fff2ce;color:#653500}
+aside{margin:12px 0;padding:16px;border-radius:12px;background:#fff2ce;color:#653500;overflow-wrap:anywhere}
+aside b{display:block;margin-bottom:6px}
+aside+a{font-weight:650}
+aside~form button{background:transparent;color:inherit;border:1px solid #8794ab}
 :focus-visible{outline:3px solid #9970ff;outline-offset:3px}
 @media(prefers-color-scheme:dark){body{background:#101520;color:#f3f5ff}main{background:#1a2232;border-color:#37435b}header b,a{color:#dbb7ff}p,div{color:#c1cce0}}
 </style></head>
@@ -38,12 +44,14 @@ strong{display:block;padding:12px;margin-bottom:18px;border-radius:10px;backgrou
 ${changed?'<strong>The destination has changed. Check the new address before continuing.</strong>':''}
 <p>You’re about to visit</p>
 <h1 dir="ltr">${url.hostname}</h1>
+${warning?`<aside><b>Check this address carefully</b>This address looks similar to <bdi>${warning}</bdi> but is on a different domain. If you’re unsure, close this page and use the official app or website.</aside>
+${report}`:''}
 <details${changed?' open':''}><summary>Full website address</summary><div dir="ltr">${address}</div></details>
-<p>MakeItQR manages this link. Continue only if this is the website you expected.</p>
+${warning?'':'<p>MakeItQR manages this link. Continue only if this is the website you expected.</p>'}
 <form method="post" action="/r/${code}">
-<button type="submit" name="confirm" value="${stamp}">Continue to website</button>
+<button type="submit" name="confirm" value="${stamp}">${warning?'Continue anyway':'Continue to website'}</button>
 </form>
-<a href="/report/#${code}">Report suspicious QR code</a>
+${warning?'':report}
 </main></body></html>`
 }
 
@@ -79,9 +87,10 @@ export async function scan(request, env, send = fetch) {
   let current
   try { current=new URL(destination(target)) } catch { return missing() }
   // Only the fresh database value can become Location. Bind the click to the entire URL.
-  const stamp=createHash('sha256').update(match[1]+'\n'+current.href).digest('hex')
+  const warning=domainWarning(current)
+  const stamp=createHash('sha256').update(match[1]+'\n'+current.href+(warning?'\n'+warning:'')).digest('hex')
   if(confirmation===stamp) return new Response(null,{status:303,headers:{...headers,Location:current.href}})
-  return new Response(request.method==='HEAD'?null:preview(match[1],current,stamp,!!confirmation),{
+  return new Response(request.method==='HEAD'?null:preview(match[1],current,stamp,!!confirmation,warning),{
     headers:{...headers,'Content-Type':'text/html; charset=utf-8','Referrer-Policy':'same-origin',
       'Content-Security-Policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'self' https:"}
   })
