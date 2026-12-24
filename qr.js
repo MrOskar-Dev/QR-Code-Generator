@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import {website, publicWebsite} from './dynamic-url.js'
 
 const escapeField = s => s.replace(/([\\;,])/g,'\\$1').replace(/\r\n?|\n/g,'\\n')
 function phoneNumber(raw, international=false) {
@@ -43,7 +44,7 @@ export function payload(kind, fields) {
   if (kind==='social') {
     const id = fields.profile.trim().replace(/^@/,'')
     if (!id) return ''
-    if (/^https?:\/\//i.test(id)) return payload('link',{url:id})
+    if (/^https?:\/\//i.test(id)) return payload('link',{url:fields.profile})
     if (!/^[\p{L}\p{N}_.-]+$/u.test(id) || /^\.+$/.test(id)) throw Error('Enter a username or a full profile URL.')
     return networks[fields.network]+encodeURIComponent(id)
   }
@@ -51,10 +52,9 @@ export function payload(kind, fields) {
     const link = (fields.paymentUrl || '').trim()
     if (!link) return ''
     try {
-      if (!/^https:\/\//i.test(link) || /[\s\\]/.test(link)) throw Error()
-      const url = new URL(link)
-      if (url.username || url.password || !url.hostname.includes('.') ||
-          (url.pathname==='/' && !url.search && !url.hash)) throw Error()
+      if (!/^https:\/\//i.test(link)) throw Error()
+      const url = publicWebsite(fields.paymentUrl)
+      if (url.pathname==='/' && !url.search && !url.hash) throw Error()
       return url.href
     } catch {
       throw Error('Paste the full HTTPS payment link from your provider.')
@@ -77,7 +77,7 @@ export function payload(kind, fields) {
     return ['BEGIN:VCARD','VERSION:3.0','N:'+escapeField(last||(!first?org:''))+';'+escapeField(first)+';;;',
       'FN:'+escapeField([first,last].filter(Boolean).join(' ')||org),
       org && 'ORG:'+escapeField(org), tel && 'TEL;TYPE=CELL:'+phoneNumber(tel),
-      email && 'EMAIL:'+escapeField(email),web && 'URL:'+payload('link',{url:web}),'END:VCARD'].filter(Boolean).join('\r\n')
+      email && 'EMAIL:'+escapeField(email),web && 'URL:'+payload('link',{url:fields.contactWeb}),'END:VCARD'].filter(Boolean).join('\r\n')
   }
   if (kind==='event') {
     const {eventName='',start,end,venue=''} = fields
@@ -92,16 +92,8 @@ export function payload(kind, fields) {
       venue.trim() && 'LOCATION:'+escapeField(venue.trim()),'END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n')
   }
   if (kind === 'link') {
-    const value = fields.url.trim()
-    if (!value) return ''
-    try {
-      const url = new URL(/^[a-z]+:\/\//i.test(value) ? value : 'https://' + value)
-      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password ||
-        (!url.hostname.includes('.') && url.hostname !== 'localhost' && !url.hostname.includes(':'))) throw Error()
-      return url.href
-    } catch {
-      throw Error('Enter a valid website address, such as example.com.')
-    }
+    if (typeof fields.url === 'string' && !fields.url.trim()) return ''
+    return website(fields.url,{allowHttp:true}).href
   }
   if (kind === 'text') return fields.message.trim() ? fields.message : ''
   if (kind === 'email') {

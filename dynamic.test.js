@@ -49,6 +49,9 @@ test('My QR Codes creates a link and changes only its destination',async t=>{
   const card=get('projectList').children[0]
   await card.children.find(x=>x.className==='changeTarget').onclick()
   assert.equal(get('dynamicTarget').value,writes[0].destination)
+  get('dynamicTarget').value='https:///example.org'
+  await submit()
+  assert.equal(writes.length,1)
   get('dynamicTarget').value='example.org/summer'
   await submit()
   assert.deepEqual(writes[1],{destination:'https://example.org/summer'})
@@ -60,14 +63,19 @@ test('dynamic links are opt-in and validate public HTTPS URLs',()=>{
   assert.equal(destination('example.org/menu?q=dog#prices'),'https://example.org/menu?q=dog#prices')
   for(const input of ['','javascript:alert(1)','http://example.org','https://user@example.org/',
     'https://example.org:8080','127.0.0.1','[::1]','localhost','app.local',url,
+    'https://app.home.arpa/', 'https://example.org/\n', 'https://@example.org/',
+    'https://%65xample.org/', 'https:///example.org/', 'https://example..org/',
     'example.org/\r\nx','example.org/'+'a'.repeat(2048)]) assert.throws(()=>destination(input))
 })
 test('scan fails closed on invalid rows, missing codes and outages',async()=>{
   const request=new Request(url)
-  for(const target of [null,'javascript:alert(1)','https://localhost/',url,{},'https://example.org/\nheader']){
-    const res=await scan(request,env,async()=>Response.json(target))
-    assert.equal(res.status,404)
-    assert.equal(res.headers.get('location'),null)
+  for(const target of [null,'javascript:alert(1)','https://localhost/',url,{},'https://example.org/\nheader',
+      'https://@example.org/', 'https:///example.org/', 'https://app.home.arpa/']){
+    for (const method of ['GET','HEAD']){
+      const res=await scan(new Request(request,{method}),env,async()=>Response.json(target))
+      assert.equal(res.status,404)
+      assert.equal(res.headers.get('location'),null)
+    }
   }
   assert.equal((await scan(request,env,async()=>{throw Error()})).status,503)
   assert.equal((await scan(new Request(url+'x'),env)).status,404)

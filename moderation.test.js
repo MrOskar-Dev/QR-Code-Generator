@@ -22,8 +22,25 @@ test('Moderation is admin-only, reversible and bound to the reviewed revision',a
   const {rows:[{id}]}=await db.query("insert into qr_projects(name,project,destination) values ('menu','{}','https://example.org/menu') returning id")
   await db.exec('reset role')
   await sql('moderation')
+  const {rows:[legacy]}=await db.query("insert into qr_projects(owner_id,name,project,destination) values ($1,'legacy','{}','https://app.local/') returning id",[user(1)])
+  await sql('validate-destination')
   await db.exec("insert into qr_moderation.admins values ('"+user(2)+"')")
   const value=async(q,args=[])=> (await db.query('select '+q+' as v',args)).rows[0].v
+  await as(2)
+  assert.equal(await value("qr_moderate($1,0,true,'Other abuse')",[legacy.id]),true)
+  await assert.rejects(value("qr_moderate($1,1,false,'Issue resolved')",[legacy.id]),{code:'23514'})
+  await as(0)
+  assert.equal(await value('resolve_dynamic_qr($1)',[legacy.id]),'suspended')
+  await as(1)
+  await db.query("update qr_projects set destination='https://example.org/fixed' where id=$1",[legacy.id])
+  await as(0)
+  assert.equal(await value('resolve_dynamic_qr($1)',[legacy.id]),'suspended')
+  await as(2)
+  assert.equal(await value("qr_moderate($1,2,false,'Issue resolved')",[legacy.id]),true)
+  await as(0)
+  assert.equal(await value('resolve_dynamic_qr($1)',[legacy.id]),'https://example.org/fixed')
+  await as(1)
+  await db.query('delete from qr_projects where id=$1',[legacy.id])
   const decide=(rev,pause,reason=pause?'Phishing':'Issue resolved')=>value('qr_moderate($1,$2,$3,$4)',[id,rev,pause,reason])
   const review=()=>value('qr_review($1)',[id])
   const denied={code:'42501'}
@@ -47,6 +64,12 @@ test('Moderation is admin-only, reversible and bound to the reviewed revision',a
   await assert.rejects(decide(0,true),denied)
   await as(1)
   assert.equal(await value('qr_is_admin()'),false)
+  for(const target of ['http://example.org/', 'javascript:bad', 'https://app.local/',
+      'https://example..org/', 'https://-test.example.org/', 'https://example.org/a\\b',
+      'https://makeitqr.com/r/'+id, 'https://host.home.arpa/', 'https://@example.org/']){
+    await assert.rejects(db.query("insert into qr_projects(name,project,destination) values ('bad','{}',$1)",[target]),{code:'23514'})
+    await assert.rejects(db.query('update qr_projects set destination=$1 where id=$2',[target,id]),{code:'23514'})
+  }
   await assert.rejects(review(),denied)
   await assert.rejects(decide(0,true),denied)
   await assert.rejects(db.exec('update qr_projects set suspended=true'),denied)

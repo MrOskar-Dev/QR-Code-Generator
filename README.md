@@ -84,6 +84,13 @@ Choose AI QR and Shape the QR dots. Upload a graphic offline. Drag and scale it 
 ![Designer motifs](Designer-patterns.png)
 ## Dynamic website codes
 
+For installations with moderation enabled, apply supabase/validate-destination.sql once after
+supabase/moderation.sql. It checks new destinations, edits and restorations without rewriting
+existing rows. Test on a separate database first. Keep scan-time validation enabled for legacy
+rows. A rejected destination needs a valid replacement before restoration. To roll back only
+this migration, drop trigger validate_qr_destination on public.qr_projects, then drop function
+public.validate_qr_destination(). This removes the additional database checks.
+
 1. With the existing projects schema installed, run `supabase/dynamic.sql` once in the project's Supabase SQL editor. This additive migration leaves static rows unchanged. Do not rerun projects.sql. Check that anon cannot select qr_projects and only the intended anonymous lookup returns a destination.
 2. Set `QR_DYNAMIC_LINKS=true` for Netlify Functions in the intended deploy context and deploy the matching build. The existing Supabase URL and publishable key are sufficient. The flag controls management UI. Leave the scan function and schema in place to keep printed codes working even when hiding that UI.
 3. On makeitqr.com, sign in, open My QR Codes, select Dynamic link, create a sample with a public HTTPS URL and choose Edit to download. Scan the same print before and after Change destination. Verify the production domain serves /r/:code before distributing codes. Preview builds also encode makeitqr.com. Check a different account cannot edit it and deleting the sample returns 404.

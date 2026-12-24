@@ -8,6 +8,20 @@ test('links default to HTTPS', () => {
   for (const url of ['no space', 'javascript:alert(1)', 'file:///etc', 'ftp://example.org'])
     assert.throws(() => payload('link', {url}))
 })
+test('website fields reject non-web schemes and ambiguous addresses',()=>{
+  for (const url of ['javascript:alert(1)','data:text/plain,abc','vbscript:test','file:///test',
+    'blob:https://example.org/test','intent://example.org','ftp://example.org','mailto:a@example.org',
+    '//example.org','https:///example.org','https:example.org','https://@example.org',
+    'https://example.org\\path','https://ex\tample.org','https://%65xample.org','https://bad..org']){
+    for (const [kind,fields] of [['link',{url}],['payment',{paymentUrl:url}],['reviews',{reviewUrl:url}],
+        ['vcard',{first:'Test',contactWeb:url}],['social',{network:'LinkedIn',profile:url}]])
+      assert.throws(()=>payload(kind,fields),kind+' '+url)
+  }
+  assert.equal(payload('link',{url:'HTTPS://Bücher.example/a?q=x%20y#p'}),'https://xn--bcher-kva.example/a?q=x%20y#p')
+  assert.equal(payload('link',{url:'http://localhost:8080/'}),'http://localhost:8080/')
+  assert.equal(payload('link',{url:'example.org:8443/path'}),'https://example.org:8443/path')
+  assert.throws(()=>payload('payment',{paymentUrl:'https://127.0.0.1/pay'}))
+})
 test('blank and multilingual content', () => {
   assert.equal(payload('text', {message:'  '}), '')
   assert.equal(payload('text', {message:'Żółć\n😀'}), 'Żółć\n😀')
